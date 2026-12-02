@@ -29,6 +29,8 @@ Do not add AI attribution lines such as "Co-Authored-By" or "Generated with" to 
 
 ## Pull requests
 
+CI runs `npm run check`, builds and zips the Chrome and Firefox extensions, lints the Firefox build with `web-ext`, scans the code with CodeQL and reviews new dependencies for known vulnerabilities. It also checks that the pull request title follows Conventional Commits.
+
 Use a Conventional Commits title; it becomes the commit message when the pull request is squash merged. Before you open a pull request, check that:
 
 - Tests cover the change and pass, and coverage does not drop.
