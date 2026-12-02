@@ -19,3 +19,7 @@ Algol reads only official, public, machine-readable status feeds. It never scrap
 - `google-workspace`: an incident without `end` is ongoing. `SERVICE_OUTAGE` is Down, `SERVICE_DISRUPTION` is Slow / some errors and `SERVICE_INFORMATION` is Working.
 
 Components are matched by id, because names can change. Any other value, or a response that does not match these structures, is Unknown. Real responses are saved in `tests/fixtures/status/`.
+
+## Weekly check
+
+Every Monday, the Feed check workflow (`npm run test:feeds`) fetches each feed with an extension origin and fails if it does not answer 200 with `Access-Control-Allow-Origin: *`, if the parser returns Unknown, or if a configured component id is missing. The Gemini product id is checked against `https://www.google.com/appsstatus/dashboard/products.json`, because the incidents feed lists only products that had incidents. That file sends no CORS header; only the check reads it, never the extension.
