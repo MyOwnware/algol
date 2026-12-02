@@ -23,6 +23,10 @@
 
 Algol has no account, server, analytics, telemetry or remote code. Your settings and drafts stay in your browser. The only network requests it makes are GET requests to official AI status pages. Errors and limits it notices on a chat page never leave your browser. Algol will never be sold. [Privacy details](PRIVACY.md)
 
+## Development
+
+Algol is built with [WXT](https://wxt.dev) and TypeScript. With Node 26 and npm, run `npm ci`, then `npm run dev` for Chrome or `npm run dev:firefox` for Firefox. `npm run build` and `npm run build:firefox` write the extension to `.output/`. See [CONTRIBUTING.md](CONTRIBUTING.md) for checks and conventions.
+
 ## License
 
 Algol is licensed under [GPL-3.0](LICENSE). ChatGPT, Claude, Gemini and the other service names are trademarks of their owners. Algol is not affiliated with them.

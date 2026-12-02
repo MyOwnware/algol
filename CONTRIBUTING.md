@@ -9,7 +9,13 @@ Open an issue to agree on the change before you start, unless it is a small fix.
 
 ## Setup
 
-Setup instructions will be added with the tooling.
+```sh
+npm ci          # install dependencies and git hooks
+npm run dev     # run in Chrome with live reload (npm run dev:firefox for Firefox)
+npm run check   # format check, lint, typecheck and tests with coverage
+```
+
+The pre-commit hook checks formatting, lint and types. The pre-push hook runs the tests.
 
 ## Branches
 
