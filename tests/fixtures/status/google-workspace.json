@@ -1,0 +1,110 @@
+[
+  {
+    "id": "fJ4691Pe2g9KsTbP8g5F",
+    "number": "11425782758836097339",
+    "begin": "2026-09-11T13:00:00+00:00",
+    "created": "2026-09-11T20:45:19+00:00",
+    "end": "2026-09-11T20:22:00+00:00",
+    "modified": "2026-09-11T20:45:42+00:00",
+    "external_desc": "**Summary:**\nMitigated intermittent elevated error rates with Gemini 3.1 Pro models on Gemini Web and Gemini App.",
+    "updates": [
+      {
+        "created": "2026-09-11T20:45:19+00:00",
+        "modified": "2026-09-11T20:45:42+00:00",
+        "when": "2026-09-11T20:45:19+00:00",
+        "text": "**Summary:**\nMitigated intermittent elevated error rates with Gemini 3.1 Pro models on Gemini Web and Gemini App.",
+        "status": "AVAILABLE"
+      }
+    ],
+    "most_recent_update": {
+      "created": "2026-09-11T20:45:19+00:00",
+      "modified": "2026-09-11T20:45:42+00:00",
+      "when": "2026-09-11T20:45:19+00:00",
+      "text": "**Summary:**\nMitigated intermittent elevated error rates with Gemini 3.1 Pro models on Gemini Web and Gemini App.",
+      "status": "AVAILABLE"
+    },
+    "status_impact": "SERVICE_INFORMATION",
+    "severity": "low",
+    "service_key": "npdyhgECDJ6tB66MxXyo",
+    "service_name": "Gemini",
+    "affected_products": [
+      {
+        "title": "Gemini",
+        "id": "npdyhgECDJ6tB66MxXyo"
+      }
+    ],
+    "uri": "incidents/fJ4691Pe2g9KsTbP8g5F"
+  },
+  {
+    "id": "CzZUn98mhTcEiCJo27Kv",
+    "number": "11672950073358311792",
+    "begin": "2026-06-10T10:20:00+00:00",
+    "created": "2026-06-10T12:40:45+00:00",
+    "end": "2026-06-10T17:30:00+00:00",
+    "modified": "2026-06-16T17:41:16+00:00",
+    "external_desc": "**Title**\nGemini App in Workspace and Gemini Side Panel (Gemini in Workspace) customers are experiencing “Something Went Wrong” errors.",
+    "updates": [
+      {
+        "created": "2026-06-16T17:41:16+00:00",
+        "modified": "2026-06-16T17:41:17+00:00",
+        "when": "2026-06-16T17:41:16+00:00",
+        "text": "# Incident Report\n## Summary",
+        "status": "AVAILABLE"
+      }
+    ],
+    "most_recent_update": {
+      "created": "2026-06-16T17:41:16+00:00",
+      "modified": "2026-06-16T17:41:17+00:00",
+      "when": "2026-06-16T17:41:16+00:00",
+      "text": "# Incident Report\n## Summary",
+      "status": "AVAILABLE"
+    },
+    "status_impact": "SERVICE_DISRUPTION",
+    "severity": "medium",
+    "service_key": "npdyhgECDJ6tB66MxXyo",
+    "service_name": "Gemini",
+    "affected_products": [
+      {
+        "title": "Gemini",
+        "id": "npdyhgECDJ6tB66MxXyo"
+      }
+    ],
+    "uri": "incidents/CzZUn98mhTcEiCJo27Kv"
+  },
+  {
+    "id": "BoKRw5LNb3Vb2NadUJRU",
+    "number": "4540119311768408175",
+    "begin": "2026-09-25T15:47:00+00:00",
+    "created": "2026-09-25T16:29:32+00:00",
+    "end": "2026-09-25T16:40:00+00:00",
+    "modified": "2026-09-25T16:53:22+00:00",
+    "external_desc": "**Summary:**\nMitigating elevated error rate with Google Workspace Studio web.",
+    "updates": [
+      {
+        "created": "2026-09-25T16:52:54+00:00",
+        "modified": "2026-09-25T16:53:22+00:00",
+        "when": "2026-09-25T16:52:54+00:00",
+        "text": "**Summary:**\nMitigated elevated error rate with Google Workspace Studio web.",
+        "status": "AVAILABLE"
+      }
+    ],
+    "most_recent_update": {
+      "created": "2026-09-25T16:52:54+00:00",
+      "modified": "2026-09-25T16:53:22+00:00",
+      "when": "2026-09-25T16:52:54+00:00",
+      "text": "**Summary:**\nMitigated elevated error rate with Google Workspace Studio web.",
+      "status": "AVAILABLE"
+    },
+    "status_impact": "SERVICE_INFORMATION",
+    "severity": "low",
+    "service_key": "m5tLdjJLc4EL8ZTnL5RZ",
+    "service_name": "Google Workspace Studio",
+    "affected_products": [
+      {
+        "title": "Google Workspace Studio",
+        "id": "m5tLdjJLc4EL8ZTnL5RZ"
+      }
+    ],
+    "uri": "incidents/BoKRw5LNb3Vb2NadUJRU"
+  }
+]
