@@ -18,6 +18,8 @@ npm run test:e2e  # build, then test the background in Chromium (once: npx playw
 
 The pre-commit hook checks formatting, lint and types. The pre-push hook runs the tests.
 
+On a Flatpak or Snap Firefox, load the zip from `npm run zip:firefox` instead of the `.output/firefox-mv3` folder, because the sandbox does not expose the folder's other files.
+
 ## Branches
 
 Branch from an up-to-date `main` and name the branch `type/short-description`, using `feat/`, `fix/`, `chore/`, `ci/` or `docs/`. For example: `fix/claude-prompt-box`.
