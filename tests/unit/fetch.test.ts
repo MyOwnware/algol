@@ -30,6 +30,16 @@ describe("fetchFeed", () => {
     });
   });
 
+  it("passes the selected components to the Statuspage parser", async () => {
+    const feed: Feed = { ...statuspage, components: ["rwppv331jlwc"] };
+    const down = {
+      ...claude,
+      components: claude.components.map((c) => ({ ...c, status: "major_outage" })),
+    };
+    const outcome = await fetchFeed(feed, respond(JSON.stringify(down)));
+    expect(outcome).toEqual({ ok: true, result: { status: "down" } });
+  });
+
   it("parses a Google Workspace feed", async () => {
     const fetchFn = respond(JSON.stringify(google));
     expect(await fetchFeed(workspace, fetchFn)).toEqual({ ok: true, result: { status: "ok" } });

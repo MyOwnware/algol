@@ -76,3 +76,77 @@ describe("parseStatuspage", () => {
     expect(parseStatuspage(json)).toEqual({ status: "unknown" });
   });
 });
+
+describe("parseStatuspage with components", () => {
+  const CLAUDE_AI = "rwppv331jlwc";
+  const CLAUDE_CODE = "yyzkbfz2thpt";
+
+  function withComponents(
+    indicator: string,
+    statuses: Record<string, string>,
+    incidents: unknown[] = [],
+  ) {
+    const json = withStatus(indicator, incidents);
+    json.components = claude.components.map((c) => ({ ...c, status: statuses[c.id] ?? c.status }));
+    return json;
+  }
+
+  it("uses the worst status of the selected components", () => {
+    const json = withComponents("minor", { [CLAUDE_AI]: "major_outage" });
+    expect(parseStatuspage(json, [CLAUDE_AI])).toEqual({ status: "down" });
+  });
+
+  it("ignores problems on components that are not selected", () => {
+    const json = withComponents("major", { [CLAUDE_CODE]: "major_outage" });
+    expect(parseStatuspage(json, [CLAUDE_AI])).toEqual({ status: "ok" });
+  });
+
+  it.each([
+    ["operational", "ok"],
+    ["degraded_performance", "degraded"],
+    ["partial_outage", "degraded"],
+    ["under_maintenance", "degraded"],
+    ["major_outage", "down"],
+    ["exploded", "unknown"],
+  ])("maps the %s component status to %s", (componentStatus, status) => {
+    const json = withComponents("none", { [CLAUDE_AI]: componentStatus });
+    expect(parseStatuspage(json, [CLAUDE_AI]).status).toBe(status);
+  });
+
+  it("shows an incident that affects a selected component", () => {
+    const affecting = { ...incident, components: [{ id: CLAUDE_AI, name: "claude.ai" }] };
+    const json = withComponents("minor", { [CLAUDE_AI]: "degraded_performance" }, [affecting]);
+    expect(parseStatuspage(json, [CLAUDE_AI]).incident?.title).toBe(incident.name);
+  });
+
+  it("ignores an incident on another component", () => {
+    const other = { ...incident, components: [{ id: CLAUDE_CODE, name: "Claude Code" }] };
+    const json = withComponents("major", { [CLAUDE_CODE]: "major_outage" }, [other]);
+    expect(parseStatuspage(json, [CLAUDE_AI])).toEqual({ status: "ok" });
+  });
+
+  it("finds the first incident that affects a selected component", () => {
+    const other = { ...incident, name: "Claude Code errors", components: [{ id: CLAUDE_CODE }] };
+    const affecting = { ...incident, components: [{ id: CLAUDE_AI }] };
+    const json = withComponents("major", {}, [other, affecting]);
+    expect(parseStatuspage(json, [CLAUDE_AI]).incident?.title).toBe(incident.name);
+  });
+
+  it("does not show incidents without component data, as on incident.io", () => {
+    const json = { ...structuredClone(openai), incidents: [incident] };
+    const conversations = "01JMXBNJXGV1T5GT2M9XA83XNG";
+    expect(parseStatuspage(json, [conversations])).toEqual({ status: "ok" });
+  });
+
+  it("falls back to the page indicator when no selected component is in the feed", () => {
+    const json = withComponents("major", {}, [incident]);
+    const result = parseStatuspage(json, ["no-such-component"]);
+    expect(result.status).toBe("down");
+    expect(result.incident?.title).toBe(incident.name);
+  });
+
+  it("falls back to the page indicator when the feed has no components list", () => {
+    const json = { ...withStatus("minor"), components: "none" };
+    expect(parseStatuspage(json, [CLAUDE_AI])).toEqual({ status: "degraded" });
+  });
+});

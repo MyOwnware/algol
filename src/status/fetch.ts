@@ -33,7 +33,7 @@ export async function fetchFeed(feed: Feed, fetchFn: typeof fetch = fetch): Prom
 function parseFeed(feed: Feed, json: unknown): FeedResult {
   switch (feed.format) {
     case "statuspage":
-      return parseStatuspage(json);
+      return parseStatuspage(json, feed.components);
     case "google-workspace":
       return parseGoogleWorkspace(json, feed.productId);
   }
