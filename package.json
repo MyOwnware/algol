@@ -22,6 +22,7 @@
     "test": "vitest run --dir tests/unit",
     "test:coverage": "vitest run --dir tests/unit --coverage",
     "test:manifest": "vitest run --dir tests/manifest",
+    "test:feeds": "vitest run --dir tests/feeds",
     "test:e2e": "wxt build && playwright test",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage"
   },
