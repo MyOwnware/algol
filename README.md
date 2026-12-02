@@ -3,8 +3,9 @@
 <p align="center">Know when ChatGPT, Claude or Gemini is down or rate-limited, and move your prompt to one that works.</p>
 
 <p align="center">
+  <a href="https://github.com/MyOwnware/algol/actions/workflows/ci.yml"><img src="https://github.com/MyOwnware/algol/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/MyOwnware/algol"><img src="https://api.scorecard.dev/projects/github.com/MyOwnware/algol/badge" alt="OpenSSF Scorecard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0 license"></a>
-  <a href="PRIVACY.md"><img src="https://img.shields.io/badge/privacy-no%20tracking-121417" alt="No tracking"></a>
 </p>
 
 **Status: in development.** There is no release yet. Algol will be available for Chrome and Firefox.
