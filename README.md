@@ -1,0 +1,30 @@
+<h1 align="center">Algol</h1>
+
+<p align="center">Know when ChatGPT, Claude or Gemini is down or rate-limited, and move your prompt to one that works.</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0 license"></a>
+  <a href="PRIVACY.md"><img src="https://img.shields.io/badge/privacy-no%20tracking-121417" alt="No tracking"></a>
+</p>
+
+**Status: in development.** There is no release yet. Algol will be available for Chrome and Firefox.
+
+## Features
+
+- See at a glance whether ChatGPT, Claude, Gemini, Perplexity, Grok, DeepSeek, Le Chat and Copilot are working. The toolbar icon shows the worst status among the services you pin.
+- Open the popup for each service's status, the current incident and a link to its official status page.
+- Keep your unsent prompt. Algol saves what you type, so a reload or an error page does not lose it.
+- Move your prompt to another AI in one click or with `Alt+Shift+S`. Algol pastes it into the new chat and lets you review it before sending.
+- Notice errors and usage limits on the page, often before the status page does, and see when a limit resets.
+- Choose your own failover order, such as Claude, then ChatGPT, then Gemini.
+- Get notified when a pinned service goes down, recovers or its limit resets. Notifications are off by default.
+
+## Privacy
+
+Algol has no account, server, analytics, telemetry or remote code. Your settings and drafts stay in your browser. The only network requests it makes are GET requests to official AI status pages. Errors and limits it notices on a chat page never leave your browser. Algol will never be sold. [Privacy details](PRIVACY.md)
+
+## License
+
+Algol is licensed under [GPL-3.0](LICENSE). ChatGPT, Claude, Gemini and the other service names are trademarks of their owners. Algol is not affiliated with them.
+
+<p align="center">Made by <a href="https://github.com/MyOwnware">MyOwnware</a></p>

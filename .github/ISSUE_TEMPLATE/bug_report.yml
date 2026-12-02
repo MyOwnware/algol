@@ -1,0 +1,71 @@
+name: Bug report
+description: Report a problem with Algol.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove prompts, account details and other personal data before you submit. Report security issues privately through the security link instead.
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Chrome
+        - Firefox
+        - Other Chromium-based browser
+    validations:
+      required: true
+  - type: input
+    id: browser-version
+    attributes:
+      label: Browser version
+      placeholder: "e.g. 143.0"
+    validations:
+      required: true
+  - type: input
+    id: extension-version
+    attributes:
+      label: Algol version
+      description: Shown on the browser's extensions page.
+    validations:
+      required: true
+  - type: dropdown
+    id: site
+    attributes:
+      label: AI site
+      multiple: true
+      options:
+        - ChatGPT
+        - Claude
+        - Gemini
+        - Perplexity
+        - Grok
+        - DeepSeek
+        - Le Chat (Mistral)
+        - Microsoft Copilot
+        - None or not site-specific
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include any error shown on the page or in the extension.
+    validations:
+      required: true

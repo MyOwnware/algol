@@ -1,0 +1,44 @@
+name: Feature request
+description: Suggest a change to Algol.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What change would help?
+    validations:
+      required: true
+  - type: dropdown
+    id: site
+    attributes:
+      label: AI site
+      multiple: true
+      options:
+        - ChatGPT
+        - Claude
+        - Gemini
+        - Perplexity
+        - Grok
+        - DeepSeek
+        - Le Chat (Mistral)
+        - Microsoft Copilot
+        - Another site
+        - Not site-specific
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Chrome
+        - Firefox
+        - Other Chromium-based browser
+  - type: textarea
+    id: current
+    attributes:
+      label: What do you do today?
