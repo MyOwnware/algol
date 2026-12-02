@@ -29,6 +29,7 @@ jobs:
       - run: npm run check
 
   build:
+    name: build (${{ matrix.browser }})
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -59,5 +60,7 @@ jobs:
         with:
           name: algol-${{ matrix.browser }}
           path: .output/*.zip
+          # WXT writes to .output/, which upload-artifact skips as hidden by default.
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
