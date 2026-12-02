@@ -15,7 +15,7 @@ export interface Service {
 const GOOGLE_WORKSPACE_INCIDENTS = "https://www.google.com/appsstatus/dashboard/incidents.json";
 
 // Feeds are documented in docs/STATUS_SOURCES.md. Components are matched by id, because
-// names can change.
+// names can change. Every feed must allow CORS: the extension has no host permissions.
 export const services: readonly Service[] = [
   {
     id: "chatgpt",
@@ -63,12 +63,7 @@ export const services: readonly Service[] = [
   },
   { id: "grok", name: "Grok", statusPageUrl: "https://status.x.ai/" },
   { id: "deepseek", name: "DeepSeek", statusPageUrl: "https://status.deepseek.com/" },
-  {
-    id: "mistral",
-    name: "Le Chat",
-    statusPageUrl: "https://status.mistral.ai/",
-    feed: { format: "statuspage", url: "https://status.mistral.ai/api/v2/summary.json" },
-  },
+  { id: "mistral", name: "Le Chat", statusPageUrl: "https://status.mistral.ai/" },
   { id: "copilot", name: "Copilot", statusPageUrl: "https://status.cloud.microsoft/" },
 ];
 

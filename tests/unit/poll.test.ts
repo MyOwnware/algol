@@ -68,16 +68,10 @@ describe("pollAll", () => {
       Promise.resolve<FetchOutcome>(feed.url.includes("claude") ? down : { ok: false }),
     );
     const cache = await pollAll({}, NOW, fetcher);
-    expect(Object.keys(cache).sort()).toEqual([
-      "chatgpt",
-      "claude",
-      "gemini",
-      "mistral",
-      "perplexity",
-    ]);
+    expect(Object.keys(cache).sort()).toEqual(["chatgpt", "claude", "gemini", "perplexity"]);
     expect(cache.claude).toEqual({ status: "down", fetchedAt: NOW, failures: 0 });
     expect(cache.chatgpt).toEqual({ status: "unknown", fetchedAt: NOW, failures: 1 });
-    expect(fetcher).toHaveBeenCalledTimes(5);
+    expect(fetcher).toHaveBeenCalledTimes(4);
   });
 
   it("keeps a failing service untouched until its backoff has passed", async () => {
@@ -86,7 +80,7 @@ describe("pollAll", () => {
     const fetcher = vi.fn(() => Promise.resolve(down));
     const cache = await pollAll(previous, NOW, fetcher);
     expect(cache.claude).toBe(waiting);
-    expect(fetcher).toHaveBeenCalledTimes(4);
+    expect(fetcher).toHaveBeenCalledTimes(3);
   });
 
   it("retries after the backoff and resets failures on success", async () => {

@@ -14,7 +14,6 @@ The only network requests Algol makes are GET requests to these official status 
 - `https://status.claude.com/api/v2/summary.json` (Claude)
 - `https://www.google.com/appsstatus/dashboard/incidents.json` (Gemini)
 - `https://status.perplexity.com/api/v2/summary.json` (Perplexity)
-- `https://status.mistral.ai/api/v2/summary.json` (Le Chat)
 
 Algol checks them when the browser starts or the extension is installed, then every 5 minutes. It skips a check while your device is offline. If a feed keeps failing, Algol waits longer between attempts, up to 30 minutes.
 
@@ -30,6 +29,7 @@ When you move a prompt to another AI, Algol opens that service in a tab and past
 
 - `storage`: keeps your settings and the latest status of each service on your device.
 - `alarms`: schedules the status checks.
-- Access to the five status feeds above: lets Algol read them. Browsers grant this access for the whole site, so your browser may list it as access to status.openai.com, status.claude.com, www.google.com, status.perplexity.com and status.mistral.ai. Algol requests only the feed URLs.
+
+Algol has no access to the content of any website. The status feeds above allow requests from any site, so reading them needs no extra permission.
 
 Notifications are optional. Algol asks for that permission only when you turn notifications on in Settings.
