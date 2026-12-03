@@ -81,6 +81,19 @@ describe("Popup", () => {
     expect(screen.getByText("Offline — showing last known status")).toBeTruthy();
   });
 
+  it("says when no pinned service has a status feed", () => {
+    const settings = { ...DEFAULT_SETTINGS, pinned: ["grok" as const] };
+    render(
+      <Popup
+        model={popupModel({}, settings, Date.now(), true)}
+        refreshing={false}
+        onRefresh={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("No status feeds for your pinned AIs")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Official status page/ })).toBeNull();
+  });
+
   it("hides the others section when every service is pinned", () => {
     const pinned = ["chatgpt", "claude", "gemini", "perplexity", "grok", "deepseek"] as const;
     const all = [...pinned, "mistral", "copilot"] as const;

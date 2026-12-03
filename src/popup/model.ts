@@ -1,23 +1,22 @@
 import type { Text } from "@/core/i18n";
 import { services, type Service } from "@/core/services";
 import type { Settings } from "@/core/settings";
-import { worstStatus, type Status } from "@/core/status";
+import { statusLabels, worstStatus, type ServiceStatus, type Status } from "@/core/status";
 import { formatAgo } from "@/core/time";
 import type { StatusCache } from "@/status/cache";
-
-export type RowStatus = Status | "none";
 
 export interface Row {
   id: Service["id"];
   name: string;
   avatar: string;
   chatUrl: string;
-  status: RowStatus;
+  status: ServiceStatus;
   label: Text;
 }
 
 export type Summary =
   | { kind: "ok"; title: Text }
+  | { kind: "noFeeds"; title: Text }
   | {
       kind: "problem";
       status: Exclude<Status, "ok">;
@@ -34,14 +33,6 @@ export interface PopupModel {
   pinned: Row[];
   others: Row[];
 }
-
-const labels: Record<RowStatus, Text> = {
-  ok: { key: "statusOk" },
-  degraded: { key: "statusDegraded" },
-  down: { key: "statusDown" },
-  unknown: { key: "statusUnknown" },
-  none: { key: "statusNone" },
-};
 
 const summaryKeys = {
   degraded: "summarySlow",
@@ -69,26 +60,25 @@ export function popupModel(
 }
 
 function rowFor(service: Service, cache: StatusCache): Row {
-  const status: RowStatus = service.feed ? (cache[service.id]?.status ?? "unknown") : "none";
+  const status: ServiceStatus = service.feed ? (cache[service.id]?.status ?? "unknown") : "none";
   return {
     id: service.id,
     name: service.name,
     avatar: service.name.slice(0, 2),
     chatUrl: service.chatUrl,
     status,
-    label: labels[status],
+    label: statusLabels[status],
   };
 }
 
-// Like the badge, a pinned service without a fresh status counts as unknown.
+// Like the badge: services without a feed are ignored, and a feed without a result is unknown.
 function summaryFor(pinned: Service[], cache: StatusCache): Summary {
-  const statuses = pinned.map((service) => cache[service.id]?.status ?? "unknown");
+  const withFeed = pinned.filter((service) => service.feed !== undefined);
+  const statuses = withFeed.map((service) => cache[service.id]?.status ?? "unknown");
   const worst = worstStatus(statuses);
-  const index = statuses.indexOf(worst);
-  const service = pinned[index];
-  if (worst === "ok" || service === undefined) {
-    return { kind: "ok", title: { key: "summaryAllOk" } };
-  }
+  const service = withFeed[statuses.indexOf(worst)];
+  if (service === undefined) return { kind: "noFeeds", title: { key: "summaryNoFeeds" } };
+  if (worst === "ok") return { kind: "ok", title: { key: "summaryAllOk" } };
   const incident = cache[service.id]?.incident;
   return {
     kind: "problem",

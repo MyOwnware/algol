@@ -76,6 +76,19 @@ describe("popupModel summary", () => {
     });
   });
 
+  it("leaves pinned services without a feed out of the summary", () => {
+    const model = popupModel(allOk, { ...settings, pinned: ["grok", "claude"] }, NOW, true);
+    expect(model.summary.kind).toBe("ok");
+  });
+
+  it("says so when no pinned service has a feed", () => {
+    const pinned: ServiceId[] = ["grok", "deepseek"];
+    expect(popupModel(allOk, { ...settings, pinned }, NOW, true).summary).toEqual({
+      kind: "noFeeds",
+      title: { key: "summaryNoFeeds" },
+    });
+  });
+
   it("ignores problems of services that are not pinned", () => {
     const cache = { ...allOk, ...cacheOf({ perplexity: "down" }) };
     expect(popupModel(cache, settings, NOW, true).summary.kind).toBe("ok");

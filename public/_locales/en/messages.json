@@ -45,6 +45,10 @@
       }
     }
   },
+  "summaryNoFeeds": {
+    "message": "No status feeds for your pinned AIs",
+    "description": "Summary and toolbar tooltip when none of the pinned services has a status feed."
+  },
   "officialStatusPage": {
     "message": "Official status page",
     "description": "Link to the service's own status page."
@@ -100,6 +104,20 @@
   "offline": {
     "message": "Offline — showing last known status",
     "description": "Shown when the browser has no network."
+  },
+  "badgeRow": {
+    "message": "$SERVICE$: $STATUS$",
+    "description": "One service in the toolbar tooltip.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      },
+      "status": {
+        "content": "$2",
+        "example": "Working"
+      }
+    }
   },
   "sectionPinned": {
     "message": "Pinned",

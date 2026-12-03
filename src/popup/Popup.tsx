@@ -1,7 +1,8 @@
 import { t, type Text } from "@/core/i18n";
-import type { PopupModel, Row, RowStatus, Summary } from "./model";
+import type { ServiceStatus } from "@/core/status";
+import type { PopupModel, Row, Summary } from "./model";
 
-const shapes: Record<RowStatus, string> = {
+const shapes: Record<ServiceStatus, string> = {
   ok: "●",
   degraded: "▲",
   down: "■",
@@ -54,7 +55,7 @@ function Header({ refreshing, onRefresh }: Omit<PopupProps, "model">) {
 }
 
 function SummaryCard({ summary, checked }: { summary: Summary; checked?: Text }) {
-  const status = summary.kind === "ok" ? "ok" : summary.status;
+  const status = summaryStatus(summary);
   return (
     <section class={`summary status-${status}`} aria-live="polite">
       <p class="summary-title">
@@ -74,6 +75,12 @@ function SummaryCard({ summary, checked }: { summary: Summary; checked?: Text })
       </p>
     </section>
   );
+}
+
+function summaryStatus(summary: Summary): ServiceStatus {
+  if (summary.kind === "ok") return "ok";
+  if (summary.kind === "noFeeds") return "none";
+  return summary.status;
 }
 
 function ServiceList({ heading, rows }: { heading: Text; rows: Row[] }) {

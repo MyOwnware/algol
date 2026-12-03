@@ -1,6 +1,6 @@
 # Status sources
 
-Algol reads only official, public, machine-readable status feeds. It never scrapes HTML status pages and has no host permissions, so a feed must allow cross-origin requests (`Access-Control-Allow-Origin: *`). A service without such a feed shows "Unknown". Checked on 2 December 2026 with `curl -H "Origin: chrome-extension://…"` and `-H "Origin: moz-extension://…"`.
+Algol reads only official, public, machine-readable status feeds. It never scrapes HTML status pages and has no host permissions, so a feed must allow cross-origin requests (`Access-Control-Allow-Origin: *`). A service without such a feed shows "No feed" and never changes the toolbar colour, the count or the popup summary. Checked on 2 December 2026 with `curl -H "Origin: chrome-extension://…"` and `-H "Origin: moz-extension://…"`.
 
 | Service    | Feed URL                                                     | Format             | CORS | Components                                                                     | Notes                                                                                                                                                                                                                     |
 | ---------- | ------------------------------------------------------------ | ------------------ | ---- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -15,8 +15,8 @@ Algol reads only official, public, machine-readable status feeds. It never scrap
 
 ## Formats
 
-- `statuspage`: with components, the status is the worst of those components: `operational` is Working, `degraded_performance`, `partial_outage` and `under_maintenance` are Slow / some errors, and `major_outage` is Down. Only incidents that list a selected component are shown. If none of the selected components is in the feed, Algol uses `status.indicator` for the whole page: `none` is Working, `minor` and `maintenance` are Slow / some errors, and `major` and `critical` are Down.
-- `google-workspace`: an incident without `end` is ongoing. `SERVICE_OUTAGE` is Down, `SERVICE_DISRUPTION` is Slow / some errors and `SERVICE_INFORMATION` is Working.
+- `statuspage`: with components, the status is the worst of those components: `operational` is Working, `degraded_performance`, `partial_outage` and `under_maintenance` are Slow, and `major_outage` is Down. Only incidents that list a selected component are shown. If none of the selected components is in the feed, Algol uses `status.indicator` for the whole page: `none` is Working, `minor` and `maintenance` are Slow, and `major` and `critical` are Down.
+- `google-workspace`: an incident without `end` is ongoing. `SERVICE_OUTAGE` is Down, `SERVICE_DISRUPTION` is Slow and `SERVICE_INFORMATION` is Working.
 
 Components are matched by id, because names can change. Any other value, or a response that does not match these structures, is Unknown. Real responses are saved in `tests/fixtures/status/`.
 

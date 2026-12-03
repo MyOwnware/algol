@@ -92,6 +92,10 @@ export const services: readonly Service[] = [
   },
 ];
 
+export function hasFeed(id: ServiceId): boolean {
+  return services.some((service) => service.id === id && service.feed !== undefined);
+}
+
 export function serviceName(id: ServiceId): string {
   return services.find((service) => service.id === id)?.name ?? id;
 }
