@@ -13,22 +13,28 @@ const shapes: Record<ServiceStatus, string> = {
 interface PopupProps {
   model: PopupModel;
   refreshing: boolean;
+  refreshFailed: boolean;
   onRefresh: () => void;
 }
 
-export function Popup({ model, refreshing, onRefresh }: PopupProps) {
+export function Popup({ model, refreshing, refreshFailed, onRefresh }: PopupProps) {
   return (
     <main class="popup">
       <Header refreshing={refreshing} onRefresh={onRefresh} />
       <SummaryCard summary={model.summary} checked={model.checked} />
-      {model.offline && <p class="offline">{t({ key: "offline" })}</p>}
+      {model.offline && <p class="notice">{t({ key: "offline" })}</p>}
+      {refreshFailed && (
+        <p class="notice" role="status">
+          {t({ key: "refreshFailed" })}
+        </p>
+      )}
       <ServiceList heading={{ key: "sectionPinned" }} rows={model.pinned} />
       <ServiceList heading={{ key: "sectionOthers" }} rows={model.others} />
     </main>
   );
 }
 
-function Header({ refreshing, onRefresh }: Omit<PopupProps, "model">) {
+function Header({ refreshing, onRefresh }: Pick<PopupProps, "refreshing" | "onRefresh">) {
   const label = t({ key: "refreshNow" });
   return (
     <header class="header">

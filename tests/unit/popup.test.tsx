@@ -21,7 +21,9 @@ function modelOf(cache: StatusCache, online = true): PopupModel {
 }
 
 function renderPopup(model: PopupModel, refreshing = false, onRefresh = vi.fn()) {
-  render(<Popup model={model} refreshing={refreshing} onRefresh={onRefresh} />);
+  render(
+    <Popup model={model} refreshing={refreshing} refreshFailed={false} onRefresh={onRefresh} />,
+  );
   return onRefresh;
 }
 
@@ -87,6 +89,7 @@ describe("Popup", () => {
       <Popup
         model={popupModel({}, settings, Date.now(), true)}
         refreshing={false}
+        refreshFailed={false}
         onRefresh={vi.fn()}
       />,
     );
@@ -101,6 +104,7 @@ describe("Popup", () => {
       <Popup
         model={popupModel({}, { ...DEFAULT_SETTINGS, pinned: [...all] }, Date.now(), true)}
         refreshing={false}
+        refreshFailed={false}
         onRefresh={vi.fn()}
       />,
     );
@@ -156,23 +160,23 @@ describe("App", () => {
     expect(await screen.findByText("Claude is down")).toBeTruthy();
   });
 
-  it("refreshes when the button is clicked and ends the spinner after a failure", async () => {
-    await statusCacheItem.setValue(cacheOf("ok"));
-    const requestRefresh = vi.fn(() => Promise.reject(new Error("no receiver")));
-    const failures: unknown[] = [];
-    const onRejection = (reason: unknown) => failures.push(reason);
-    process.on("unhandledRejection", onRejection);
+  it("keeps the last status and says so when a refresh fails", async () => {
+    await statusCacheItem.setValue(cacheOf("down"));
+    const requestRefresh = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error("Receiving end does not exist."))
+      .mockResolvedValueOnce();
     render(<App requestRefresh={requestRefresh} />);
     const button = await screen.findByRole("button", { name: "Refresh now" });
     fireEvent.click(button);
-    expect(requestRefresh).toHaveBeenCalledOnce();
+    expect(await screen.findByText("Couldn't refresh. Showing last known status.")).toBeTruthy();
+    expect(button.hasAttribute("disabled")).toBe(false);
+    expect(screen.getByText("Claude is down")).toBeTruthy();
+    fireEvent.click(button);
     await waitFor(() => {
-      expect(button.hasAttribute("disabled")).toBe(false);
+      expect(screen.queryByText("Couldn't refresh. Showing last known status.")).toBeNull();
     });
-    await waitFor(() => {
-      expect(failures).toHaveLength(1);
-    });
-    process.off("unhandledRejection", onRejection);
+    expect(requestRefresh).toHaveBeenCalledTimes(2);
   });
 
   it("sends a refresh message to the background by default", async () => {

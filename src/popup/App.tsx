@@ -17,11 +17,16 @@ interface AppProps {
 export function App({ requestRefresh = () => sendMessage({ type: "refresh" }) }: AppProps) {
   const [stored, setStored] = useState<Stored>();
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
 
+  // The cached status stays on screen; the line tells the user it may be old.
   async function refresh() {
     setRefreshing(true);
     try {
       await requestRefresh();
+      setRefreshFailed(false);
+    } catch {
+      setRefreshFailed(true);
     } finally {
       setRefreshing(false);
     }
@@ -46,7 +51,14 @@ export function App({ requestRefresh = () => sendMessage({ type: "refresh" }) }:
 
   if (stored === undefined) return null;
   const model = popupModel(stored.cache, stored.settings, Date.now(), navigator.onLine);
-  return <Popup model={model} refreshing={refreshing} onRefresh={() => void refresh()} />;
+  return (
+    <Popup
+      model={model}
+      refreshing={refreshing}
+      refreshFailed={refreshFailed}
+      onRefresh={() => void refresh()}
+    />
+  );
 }
 
 async function load(): Promise<Stored> {

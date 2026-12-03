@@ -11,6 +11,10 @@
     "message": "Refresh now",
     "description": "Label of the button that checks the status pages again."
   },
+  "refreshFailed": {
+    "message": "Couldn't refresh. Showing last known status.",
+    "description": "Shown when asking for a new check failed."
+  },
   "summaryAllOk": {
     "message": "All pinned AIs are working",
     "description": "Summary when every pinned service works."

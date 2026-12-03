@@ -169,7 +169,7 @@ svg {
   font-size: 11px;
 }
 
-.offline {
+.notice {
   margin: 0 16px 8px;
   color: var(--muted);
 }
