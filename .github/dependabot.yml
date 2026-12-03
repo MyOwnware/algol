@@ -7,6 +7,10 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # typescript-eslint supports TypeScript below 6.1 only.
+      - dependency-name: typescript
+        versions: [">= 6.1"]
     commit-message:
       prefix: chore(deps)
   - package-ecosystem: github-actions
