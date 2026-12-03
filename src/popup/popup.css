@@ -1,0 +1,253 @@
+:root {
+  --bg: #ffffff;
+  --text: #18181b;
+  --muted: #5c5c57;
+  --border: #e4e4e0;
+  --divider: #efefeb;
+  --avatar: #f0f0ec;
+  --ok: #15803d;
+  --degraded: #a15c07;
+  --down: #b42318;
+  --unknown: #71716b;
+  --radius: 8px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141414;
+    --text: #ededea;
+    --muted: #9d9d96;
+    --border: #2a2a28;
+    --divider: #242422;
+    --avatar: #242422;
+    --ok: #4ade80;
+    --degraded: #e8a23a;
+    --down: #f87171;
+    /* #71716B is below 4.5:1 on the dark background, so unknown uses the muted text colour. */
+    --unknown: #9d9d96;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* On body, because Chrome styles the body of extension pages with its own font and size. */
+body {
+  width: 360px;
+  max-height: 560px;
+  margin: 0;
+  overflow-y: auto;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--bg);
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 8px 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--bg);
+}
+
+svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.brand {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.refresh {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.refresh:hover:not(:disabled) {
+  background: var(--avatar);
+  color: var(--text);
+}
+
+.refresh:disabled {
+  cursor: default;
+}
+
+.spinning svg {
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinning svg {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+.summary {
+  display: grid;
+  gap: 4px;
+  margin: 12px 16px;
+  padding: 12px;
+  border: 1px solid var(--status);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--status) 8%, var(--bg));
+}
+
+.summary-title {
+  font-weight: 600;
+}
+
+.summary .shape {
+  margin-right: 8px;
+}
+
+.incident {
+  color: var(--text);
+}
+
+.status-link {
+  justify-self: start;
+  font-weight: 500;
+}
+
+.checked {
+  color: var(--muted);
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+}
+
+.offline {
+  margin: 0 16px 8px;
+  color: var(--muted);
+}
+
+.section-label {
+  padding: 12px 16px 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rows {
+  list-style: none;
+}
+
+.rows li + li {
+  border-top: 1px solid var(--divider);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 16px;
+  text-decoration: none;
+}
+
+.row:hover {
+  background: var(--avatar);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--avatar);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.name {
+  flex: 1;
+  font-weight: 500;
+}
+
+.row-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--status);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status-ok {
+  --status: var(--ok);
+}
+
+.status-degraded {
+  --status: var(--degraded);
+}
+
+.status-down {
+  --status: var(--down);
+}
+
+.status-unknown,
+.status-none {
+  --status: var(--unknown);
+}
+
+.summary .shape,
+.row-status .shape {
+  color: var(--status);
+}
