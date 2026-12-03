@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeBrowser } from "wxt/testing/fake-browser";
 import type { Status } from "@/core/status";
 import { badgeFor } from "@/status/badge";
 import type { StatusCache } from "@/status/cache";
+import { getMessage } from "../helpers/messages";
 
 function cacheOf(statuses: Partial<Record<"claude" | "chatgpt" | "gemini", Status>>): StatusCache {
   return Object.fromEntries(
@@ -10,6 +12,11 @@ function cacheOf(statuses: Partial<Record<"claude" | "chatgpt" | "gemini", Statu
 }
 
 const pinned = ["claude", "chatgpt", "gemini"] as const;
+
+beforeEach(() => {
+  fakeBrowser.reset();
+  vi.spyOn(fakeBrowser.i18n, "getMessage").mockImplementation(getMessage);
+});
 
 describe("badgeFor", () => {
   it("shows no text and green when all pinned services work", () => {
@@ -35,7 +42,7 @@ describe("badgeFor", () => {
     );
     expect(badge.text).toBe("2");
     expect(badge.color).toBe("#B42318");
-    expect(badge.title).toBe("Claude: Slow / some errors · ChatGPT: Down · Gemini: Unknown");
+    expect(badge.title).toBe("Claude: Slow · ChatGPT: Down · Gemini: Unknown");
   });
 
   it("shows grey without a count when a status is unknown", () => {
@@ -47,8 +54,28 @@ describe("badgeFor", () => {
     expect(badgeFor(cacheOf({ claude: "degraded" }), ["claude"]).color).toBe("#A15C07");
   });
 
-  it("treats pinned services without a cached status as unknown", () => {
-    expect(badgeFor({}, ["grok"])).toEqual({ text: "", color: "#71716B", title: "Grok: Unknown" });
+  it("treats a pinned feed without a cached status as unknown", () => {
+    expect(badgeFor({}, ["claude"])).toEqual({
+      text: "",
+      color: "#71716B",
+      title: "Claude: Unknown",
+    });
+  });
+
+  it("lists services without a feed but leaves them out of the colour and count", () => {
+    expect(badgeFor(cacheOf({ claude: "ok" }), ["claude", "grok"])).toEqual({
+      text: "",
+      color: "#15803D",
+      title: "Claude: Working · Grok: No feed",
+    });
+  });
+
+  it("is grey when no pinned service has a feed", () => {
+    expect(badgeFor({}, ["grok", "copilot"])).toEqual({
+      text: "",
+      color: "#71716B",
+      title: "No status feeds for your pinned AIs",
+    });
   });
 
   it("ignores services that are not pinned and follows the pinned order", () => {

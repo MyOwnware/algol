@@ -7,8 +7,12 @@ describe("services", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("uses https for every status page and feed", () => {
-    const urls = services.flatMap((s) => [s.statusPageUrl, ...(s.feed ? [s.feed.url] : [])]);
+  it("uses https for every chat, status page and feed", () => {
+    const urls = services.flatMap((s) => [
+      s.chatUrl,
+      s.statusPageUrl,
+      ...(s.feed ? [s.feed.url] : []),
+    ]);
     expect(urls.every((url) => url.startsWith("https://"))).toBe(true);
   });
 

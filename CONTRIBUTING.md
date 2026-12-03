@@ -13,7 +13,7 @@ Open an issue to agree on the change before you start, unless it is a small fix.
 npm ci            # install dependencies and git hooks
 npm run dev       # run in Chrome with live reload (npm run dev:firefox for Firefox)
 npm run check     # format check, lint, typecheck and tests with coverage
-npm run test:e2e  # build, then test the background in Chromium (once: npx playwright install chromium)
+npm run test:e2e  # build, then test the background and popup in Chromium (once: npx playwright install chromium)
 ```
 
 The pre-commit hook checks formatting, lint and types. The pre-push hook runs the tests.
@@ -32,7 +32,7 @@ Do not add AI attribution lines such as "Co-Authored-By" or "Generated with" to 
 
 ## Pull requests
 
-CI runs `npm run check`, builds and zips the Chrome and Firefox extensions, checks each built manifest against the expected permissions, lints the Firefox build with `web-ext`, tests the background in Chromium, scans the code with CodeQL and reviews new dependencies for known vulnerabilities. It also checks that the pull request title follows Conventional Commits.
+CI runs `npm run check`, builds and zips the Chrome and Firefox extensions, checks each built manifest against the expected permissions, lints the Firefox build with `web-ext`, tests the background and popup in Chromium and saves popup screenshots, scans the code with CodeQL and reviews new dependencies for known vulnerabilities. It also checks that the pull request title follows Conventional Commits.
 
 Use a Conventional Commits title; it becomes the commit message when the pull request is squash merged. Before you open a pull request, check that:
 

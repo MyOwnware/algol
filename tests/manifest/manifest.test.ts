@@ -18,9 +18,18 @@ describe(`${target} manifest`, () => {
     expect(manifest.manifest_version).toBe(3);
   });
 
-  it("declares an action for the badge", () => {
+  it("takes its name and description from the English messages", () => {
+    expect(manifest).toMatchObject({
+      name: "__MSG_extName__",
+      description: "__MSG_extDescription__",
+      default_locale: "en",
+    });
+  });
+
+  it("declares an action for the badge and the popup", () => {
     expect(manifest.action).toMatchObject({
       default_title: "Algol",
+      default_popup: "popup.html",
       default_icon: {
         16: "icon/16.png",
         32: "icon/32.png",
