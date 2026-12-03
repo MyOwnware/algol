@@ -1,0 +1,132 @@
+{
+  "extName": {
+    "message": "Algol",
+    "description": "Extension name."
+  },
+  "extDescription": {
+    "message": "Shows whether AI chat services are working and moves your unsent prompt to a working one.",
+    "description": "Extension description in the store and the extensions page."
+  },
+  "refreshNow": {
+    "message": "Refresh now",
+    "description": "Label of the button that checks the status pages again."
+  },
+  "summaryAllOk": {
+    "message": "All pinned AIs are working",
+    "description": "Summary when every pinned service works."
+  },
+  "summaryDown": {
+    "message": "$SERVICE$ is down",
+    "description": "Summary when the most affected pinned service is down.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "summarySlow": {
+    "message": "$SERVICE$ is slow",
+    "description": "Summary when the most affected pinned service is slow or has some errors.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "ChatGPT"
+      }
+    }
+  },
+  "summaryUnknown": {
+    "message": "$SERVICE$ status is unknown",
+    "description": "Summary when the status of a pinned service could not be read.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Gemini"
+      }
+    }
+  },
+  "officialStatusPage": {
+    "message": "Official status page",
+    "description": "Link to the service's own status page."
+  },
+  "checkedAgo": {
+    "message": "Checked $TIME$",
+    "description": "When the status pages were last checked.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "2 min ago"
+      }
+    }
+  },
+  "notChecked": {
+    "message": "Not checked yet",
+    "description": "Shown before the first check has finished."
+  },
+  "agoJustNow": {
+    "message": "just now",
+    "description": "Less than a minute ago."
+  },
+  "agoMinutes": {
+    "message": "$COUNT$ min ago",
+    "description": "Minutes ago, short form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "agoHours": {
+    "message": "$COUNT$ h ago",
+    "description": "Hours ago, short form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "agoDays": {
+    "message": "$COUNT$ d ago",
+    "description": "Days ago, short form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "offline": {
+    "message": "Offline — showing last known status",
+    "description": "Shown when the browser has no network."
+  },
+  "sectionPinned": {
+    "message": "Pinned",
+    "description": "Heading of the list of pinned services."
+  },
+  "sectionOthers": {
+    "message": "Others",
+    "description": "Heading of the list of the other services."
+  },
+  "statusOk": {
+    "message": "Working",
+    "description": "Status word: the service works."
+  },
+  "statusDegraded": {
+    "message": "Slow",
+    "description": "Status word: the service is slow or has some errors."
+  },
+  "statusDown": {
+    "message": "Down",
+    "description": "Status word: the service is down."
+  },
+  "statusUnknown": {
+    "message": "Unknown",
+    "description": "Status word: the status could not be read."
+  },
+  "statusNone": {
+    "message": "No feed",
+    "description": "Status word: the service has no status feed Algol can read."
+  }
+}

@@ -8,6 +8,7 @@ export type Feed =
 export interface Service {
   id: ServiceId;
   name: string;
+  chatUrl: string;
   statusPageUrl: string;
   feed?: Feed;
 }
@@ -20,6 +21,7 @@ export const services: readonly Service[] = [
   {
     id: "chatgpt",
     name: "ChatGPT",
+    chatUrl: "https://chatgpt.com/",
     statusPageUrl: "https://status.openai.com/",
     feed: {
       format: "statuspage",
@@ -31,6 +33,7 @@ export const services: readonly Service[] = [
   {
     id: "claude",
     name: "Claude",
+    chatUrl: "https://claude.ai/",
     statusPageUrl: "https://status.claude.com/",
     feed: {
       format: "statuspage",
@@ -42,6 +45,7 @@ export const services: readonly Service[] = [
   {
     id: "gemini",
     name: "Gemini",
+    chatUrl: "https://gemini.google.com/",
     statusPageUrl: "https://www.google.com/appsstatus/dashboard/",
     // Google documents the product id as stable and the product title as unstable.
     feed: {
@@ -53,6 +57,7 @@ export const services: readonly Service[] = [
   {
     id: "perplexity",
     name: "Perplexity",
+    chatUrl: "https://www.perplexity.ai/",
     statusPageUrl: "https://status.perplexity.com/",
     feed: {
       format: "statuspage",
@@ -61,10 +66,30 @@ export const services: readonly Service[] = [
       components: ["01KZSFD424KQ6VQYV4R0KCA30P"],
     },
   },
-  { id: "grok", name: "Grok", statusPageUrl: "https://status.x.ai/" },
-  { id: "deepseek", name: "DeepSeek", statusPageUrl: "https://status.deepseek.com/" },
-  { id: "mistral", name: "Le Chat", statusPageUrl: "https://status.mistral.ai/" },
-  { id: "copilot", name: "Copilot", statusPageUrl: "https://status.cloud.microsoft/" },
+  {
+    id: "grok",
+    name: "Grok",
+    chatUrl: "https://grok.com/",
+    statusPageUrl: "https://status.x.ai/",
+  },
+  {
+    id: "deepseek",
+    name: "DeepSeek",
+    chatUrl: "https://chat.deepseek.com/",
+    statusPageUrl: "https://status.deepseek.com/",
+  },
+  {
+    id: "mistral",
+    name: "Le Chat",
+    chatUrl: "https://chat.mistral.ai/",
+    statusPageUrl: "https://status.mistral.ai/",
+  },
+  {
+    id: "copilot",
+    name: "Copilot",
+    chatUrl: "https://copilot.microsoft.com/",
+    statusPageUrl: "https://status.cloud.microsoft/",
+  },
 ];
 
 export function serviceName(id: ServiceId): string {

@@ -18,9 +18,9 @@ export default defineConfig({
     ],
   },
   manifest: ({ browser }) => ({
-    name: "Algol",
-    description:
-      "Shows whether AI chat services are working and moves your unsent prompt to a working one.",
+    name: "__MSG_extName__",
+    description: "__MSG_extDescription__",
+    default_locale: "en",
     version: "0.1.0",
     permissions: ["alarms", "storage"],
     // WXT adds "action" only for a popup; the badge needs it without one.
