@@ -15,7 +15,7 @@ import {
   type Opened,
   type SiteCase,
 } from "./chat";
-import { claudeDownFeeds, okFeeds, pollNow, type SitePage } from "./extension";
+import { claudeDownFeeds, downFeeds, okFeeds, pollNow, type SitePage } from "./extension";
 
 declare const chrome: typeof browser;
 
@@ -123,18 +123,9 @@ test("Claude is down: the pill moves the prompt to a new ChatGPT tab, unsent", a
 const MAIN_SITES = ["ChatGPT", "Claude", "Gemini"];
 const TOP_BAND = 80;
 
-// Waits for the first status check, so a later one cannot overwrite these statuses.
-async function setStatuses(worker: Worker, down: string[]): Promise<void> {
+async function pollUntil(worker: Worker, service: string, status: string): Promise<void> {
   await pollNow(worker);
-  await expect.poll(() => statusOf(worker, "claude")).toBe("ok");
-  await worker.evaluate((ids) => {
-    const entry = (status: string) => ({ status, fetchedAt: Date.now(), failures: 0 });
-    const services = ["claude", "chatgpt", "gemini"];
-    const statusCache = Object.fromEntries(
-      services.map((id) => [id, entry(ids.includes(id) ? "down" : "ok")]),
-    );
-    return chrome.storage.local.set({ statusCache });
-  }, down);
+  await expect.poll(() => statusOf(worker, service)).toBe(status);
 }
 
 async function rectOf(locator: Locator): Promise<DOMRectLike> {
@@ -162,19 +153,19 @@ for (const name of MAIN_SITES) {
   const service = site.fixture;
 
   test(`${name}: the restore toast, the pill and a notice sit above the prompt area`, async () => {
-    const opened = await open(site);
+    const opened = await open(site, downFeeds([service]));
     const { launched, page } = opened;
+    await pollUntil(launched.worker, service, "down");
     await typeDraft(opened, ["line one"]);
     await expect.poll(async () => (await drafts(launched.worker)).length).toBe(1);
 
     await page.reload();
     await expect(toast(page)).toBeVisible();
-    await expectPlaced(page, site, toast(page));
+    await expect(pill(page)).toBeVisible();
+    await expectPlaced(page, site, toast(page), [pill(page)]);
     await shoot(page, page, `toast-restore-${service}`);
     await toast(page).getByRole("button", { name: "Dismiss" }).click();
 
-    await setStatuses(launched.worker, [service]);
-    await expect(pill(page)).toBeVisible();
     await expectPlaced(page, site, pill(page));
     await shoot(page, page, `pill-${service}`);
 
@@ -192,12 +183,10 @@ for (const name of MAIN_SITES) {
 
   test(`${name}: the "moved" toast sits above the prompt area`, async () => {
     const source = siteCase(name === "Claude" ? "ChatGPT" : "Claude");
-    const opened = await open(source, okFeeds(), pageFor(site));
+    const others = ["claude", "chatgpt", "gemini"].filter((id) => id !== service);
+    const opened = await open(source, downFeeds(others), pageFor(site));
     const { launched, page } = opened;
-    await setStatuses(
-      launched.worker,
-      ["claude", "chatgpt", "gemini"].filter((id) => id !== service),
-    );
+    await pollUntil(launched.worker, service, "ok");
     await typeDraft(opened, ["line one"]);
     const opening = launched.context.waitForEvent("page");
     await pill(page)
