@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { MAX_DRAFT_LENGTH, capDraft, isSent, shouldOffer, type Draft } from "@/rescue/draft";
+import {
+  MAX_DRAFT_LENGTH,
+  capDraft,
+  containsDraft,
+  isSent,
+  sameDraft,
+  shouldOffer,
+  type Draft,
+} from "@/rescue/draft";
 
 const draft: Draft = { text: "line one\nline two", savedAt: 0, dismissed: false };
 
@@ -56,5 +64,29 @@ describe("shouldOffer", () => {
     ["the box holds the draft and more", draft, "line one\nline two\nline three"],
   ])("does not offer when %s", (_, value, box) => {
     expect(shouldOffer(value, box)).toBe(false);
+  });
+});
+
+describe("containsDraft", () => {
+  it("finds the draft anywhere in the text, whatever the whitespace", () => {
+    expect(containsDraft("You said line one\n\n line two. Answer…", draft.text)).toBe(true);
+  });
+
+  it("does not find a draft that is not there", () => {
+    expect(containsDraft("line one only", draft.text)).toBe(false);
+  });
+
+  it("never finds a blank draft", () => {
+    expect(containsDraft("anything", " ")).toBe(false);
+  });
+});
+
+describe("sameDraft", () => {
+  it("treats text that differs only in whitespace as the same draft", () => {
+    expect(sameDraft("line one\nline two", " line one\n\nline two\n")).toBe(true);
+  });
+
+  it("treats other text as a new draft", () => {
+    expect(sameDraft("line one\nline two", "line one\nline two!")).toBe(false);
   });
 });

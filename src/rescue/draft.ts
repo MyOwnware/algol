@@ -24,6 +24,14 @@ export function isSent(draft: string, message: string): boolean {
   return !isBlank(draft) && compact(message).endsWith(compact(draft));
 }
 
+export function containsDraft(text: string, draft: string): boolean {
+  return !isBlank(draft) && compact(text).includes(compact(draft));
+}
+
+export function sameDraft(a: string, b: string): boolean {
+  return compact(a) === compact(b);
+}
+
 // Restoring replaces the box, so it is offered unless the box already holds the draft,
 // for example after the site restored its own copy.
 export function shouldOffer(draft: Draft | undefined, boxText: string): draft is Draft {
@@ -31,6 +39,6 @@ export function shouldOffer(draft: Draft | undefined, boxText: string): draft is
     draft !== undefined &&
     !draft.dismissed &&
     !isBlank(draft.text) &&
-    !compact(boxText).includes(compact(draft.text))
+    !containsDraft(boxText, draft.text)
   );
 }

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readBox, waitForSettledBox } from "@/rescue/page";
+import { conversationText, readBox, waitForSettledBox } from "@/rescue/page";
 import { claude } from "@/sites/claude";
 
 function box(html: string): HTMLElement {
@@ -129,5 +129,19 @@ describe("waitForSettledBox", () => {
     controller.abort();
     await vi.advanceTimersByTimeAsync(0);
     expect(result()).toBeUndefined();
+  });
+});
+
+describe("conversationText", () => {
+  it("reads the site's conversation area", () => {
+    const main = document.createElement("main");
+    main.textContent = "inside";
+    document.body.append("outside", main);
+    expect(conversationText(claude)).toBe("inside");
+  });
+
+  it("reads the whole page when the conversation area is not found", () => {
+    document.body.append("everything");
+    expect(conversationText(claude)).toBe("everything");
   });
 });

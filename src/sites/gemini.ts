@@ -9,4 +9,6 @@ export const gemini: Site = {
     'rich-textarea [contenteditable="true"][role="textbox"]',
   ],
   userMessage: ["user-query-content", "user-query"],
+  // UNVERIFIED: from an open-source chat exporter, not yet seen on the signed-in site.
+  conversation: ["#chat-history", "main"],
 };

@@ -51,6 +51,15 @@ describe("answerDraft", () => {
     });
   });
 
+  it("keeps a draft dismissed when the same text is saved again, as when a site puts it back", async () => {
+    await answerDraft({ type: "saveDraft", text: "line one\nline two" }, CHATGPT, 1000);
+    await answerDraft({ type: "dismissDraft" }, CHATGPT, 2000);
+    await answerDraft({ type: "saveDraft", text: "line one\n\nline two " }, CHATGPT, 3000);
+    expect(await answerDraft({ type: "getDraft" }, CHATGPT, 3000)).toMatchObject({
+      dismissed: true,
+    });
+  });
+
   it("does nothing when there is no draft to dismiss", async () => {
     await answerDraft({ type: "dismissDraft" }, CHATGPT, 2000);
     expect(await session()).toEqual({});

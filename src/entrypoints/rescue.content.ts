@@ -5,7 +5,7 @@ import { shouldOffer } from "@/rescue/draft";
 import { insertText } from "@/rescue/insert";
 import { findPromptBox, readBox, waitForSettledBox } from "@/rescue/page";
 import { showRestoreToast } from "@/rescue/toast";
-import { watchDrafts } from "@/rescue/watch";
+import { inOrder, watchDrafts } from "@/rescue/watch";
 import { siteForUrl, siteMatches } from "@/sites/site";
 
 const BOX_SETTLE = 1_000;
@@ -18,9 +18,9 @@ export default defineContentScript({
   async main(ctx) {
     const site = siteForUrl(location.href);
     if (site === undefined) return;
-    const send = async (message: DraftMessage) => {
+    const send = inOrder(async (message: DraftMessage) => {
       if (!ctx.isInvalid) await sendMessage(message);
-    };
+    });
 
     // Listening on the document survives the sites replacing the prompt box.
     const watcher = watchDrafts(site, send);

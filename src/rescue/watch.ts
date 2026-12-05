@@ -1,7 +1,7 @@
 import type { Site } from "@/sites/site";
 import type { DraftMessage } from "./answer";
-import { capDraft, isBlank, isSent } from "./draft";
-import { isPromptBox, lastUserMessage, readBox } from "./page";
+import { capDraft, containsDraft, isBlank, isSent } from "./draft";
+import { conversationText, findPromptBox, isPromptBox, lastUserMessage, readBox } from "./page";
 
 export const SAVE_DELAY = 500;
 export const SENT_CHECK_DELAY = 500;
@@ -26,10 +26,21 @@ export function watchDrafts(
     if (unsent !== undefined) void send({ type: "saveDraft", text: unsent });
   };
 
+  // When no user-message selector matches, the draft counts as sent once the box is empty
+  // and the text shows up in the conversation. Reading the conversation is the slow part,
+  // so it waits for the empty box.
+  const wasSent = (draft: string) => {
+    const message = lastUserMessage(site);
+    if (message !== undefined) return isSent(draft, message);
+    const box = findPromptBox(site);
+    return (
+      box !== undefined && isBlank(readBox(box)) && containsDraft(conversationText(site), draft)
+    );
+  };
+
   const checkSent = () => {
     checkTimer = undefined;
-    const message = lastUserMessage(site);
-    if (unsent === undefined || message === undefined || !isSent(unsent, message)) return;
+    if (unsent === undefined || !wasSent(unsent)) return;
     unsent = undefined;
     clearTimeout(saveTimer);
     void send({ type: "deleteDraft" });
@@ -52,5 +63,16 @@ export function watchDrafts(
     remember(text) {
       unsent = text;
     },
+  };
+}
+
+// The background reads a draft before it writes it, so the messages of one page must
+// not overlap: a delete could otherwise finish before the save that came first.
+export function inOrder<T>(send: (message: T) => Promise<unknown>): (message: T) => Promise<void> {
+  let last: Promise<unknown> = Promise.resolve();
+  return (message) => {
+    const next = last.then(() => send(message));
+    last = next.catch(() => undefined);
+    return next.then(() => undefined);
   };
 }

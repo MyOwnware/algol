@@ -1,7 +1,7 @@
 import { storage } from "wxt/utils/storage";
 import type { ServiceId } from "@/core/services";
 import { sites } from "@/sites/site";
-import { capDraft, type Draft } from "./draft";
+import { capDraft, sameDraft, type Draft } from "./draft";
 
 // Session storage lives in memory and is erased when the browser closes. It keeps its
 // default access level, so only extension pages and the background can read it.
@@ -15,7 +15,13 @@ export async function saveDraft(
   text: string,
   now: number,
 ): Promise<void> {
-  const draft: Draft = { text: capDraft(text), savedAt: now, dismissed: false };
+  const capped = capDraft(text);
+  // Sites put their own copy of a draft back after load, which looks like typing. Only
+  // different text is a new draft, so a dismissed one stays dismissed.
+  const previous = await getDraft(service, tabId);
+  const dismissed =
+    previous !== undefined && previous.dismissed && sameDraft(previous.text, capped);
+  const draft: Draft = { text: capped, savedAt: now, dismissed };
   await storage.setItem(draftKey(service, tabId), draft);
 }
 

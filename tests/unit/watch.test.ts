@@ -1,7 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_DRAFT_LENGTH } from "@/rescue/draft";
-import { SAVE_DELAY, SENT_CHECK_DELAY, watchDrafts, type DraftWatcher } from "@/rescue/watch";
+import {
+  SAVE_DELAY,
+  SENT_CHECK_DELAY,
+  inOrder,
+  watchDrafts,
+  type DraftWatcher,
+} from "@/rescue/watch";
 import { claude } from "@/sites/claude";
 
 let send: ReturnType<typeof vi.fn<(message: unknown) => Promise<void>>>;
@@ -131,5 +137,84 @@ describe("deleting", () => {
     watcher.onMutation();
     vi.advanceTimersByTime(SENT_CHECK_DELAY);
     expect(send.mock.calls).toEqual([[{ type: "saveDraft", text: "hello world" }]]);
+  });
+});
+
+describe("deleting when no user-message selector matches", () => {
+  function showInConversation(text: string, where: HTMLElement = document.body): void {
+    const reply = document.createElement("div");
+    reply.textContent = text;
+    where.append(reply);
+    watcher.onMutation();
+  }
+
+  beforeEach(() => {
+    type("hello world");
+    vi.advanceTimersByTime(SAVE_DELAY);
+    send.mockClear();
+  });
+
+  it("deletes the draft once the box is empty and the text is in the conversation", () => {
+    box.textContent = "";
+    showInConversation("You: hello   world");
+    vi.advanceTimersByTime(SENT_CHECK_DELAY);
+    expect(send.mock.calls).toEqual([[{ type: "deleteDraft" }]]);
+  });
+
+  it("keeps the draft while the box still holds text", () => {
+    showInConversation("hello world");
+    vi.advanceTimersByTime(SENT_CHECK_DELAY);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("keeps the draft while the text is not in the conversation", () => {
+    box.textContent = "";
+    showInConversation("something else");
+    vi.advanceTimersByTime(SENT_CHECK_DELAY);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("only looks inside the site's conversation area", () => {
+    const main = document.createElement("main");
+    document.body.append(main);
+    box.textContent = "";
+    showInConversation("hello world");
+    vi.advanceTimersByTime(SENT_CHECK_DELAY);
+    expect(send).not.toHaveBeenCalled();
+    showInConversation("hello world", main);
+    vi.advanceTimersByTime(SENT_CHECK_DELAY);
+    expect(send.mock.calls).toEqual([[{ type: "deleteDraft" }]]);
+  });
+
+  it("keeps the draft while the prompt box is missing", () => {
+    box.remove();
+    showInConversation("hello world");
+    vi.advanceTimersByTime(SENT_CHECK_DELAY);
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("inOrder", () => {
+  it("starts each message only after the one before it has finished", async () => {
+    vi.useRealTimers();
+    const log: string[] = [];
+    const slow = (name: string, ms: number) =>
+      new Promise<void>((resolve) =>
+        setTimeout(() => {
+          log.push(name);
+          resolve();
+        }, ms),
+      );
+    const post = inOrder((message: { name: string; ms: number }) => slow(message.name, message.ms));
+    await Promise.all([post({ name: "save", ms: 20 }), post({ name: "delete", ms: 0 })]);
+    expect(log).toEqual(["save", "delete"]);
+  });
+
+  it("reports a failed message and still sends the next one", async () => {
+    const post = inOrder((message: string) =>
+      message === "bad" ? Promise.reject(new Error("failed")) : Promise.resolve(),
+    );
+    await expect(post("bad")).rejects.toThrow("failed");
+    await expect(post("good")).resolves.toBeUndefined();
   });
 });

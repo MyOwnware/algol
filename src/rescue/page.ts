@@ -28,6 +28,10 @@ export function lastUserMessage(site: Site): string | undefined {
   return undefined;
 }
 
+export function conversationText(site: Site): string {
+  return (first(site.conversation) ?? document.body).textContent;
+}
+
 // Editors keep one block per line, and a <br> breaks a line unless it only holds an
 // empty block open.
 function textOf(node: Node): string {
