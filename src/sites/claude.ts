@@ -3,6 +3,7 @@ import type { Site } from "./site";
 export const claude: Site = {
   service: "claude",
   origin: "https://claude.ai",
+  newChatUrl: "https://claude.ai/new",
   promptBox: [
     '[data-testid="chat-input"][contenteditable="true"]',
     '[data-composer-editor][contenteditable="true"]',

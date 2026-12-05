@@ -3,7 +3,7 @@ import { siteForUrl } from "@/sites/site";
 import type { Draft } from "./draft";
 import { deleteDraft, getDraft, saveDraft } from "./store";
 
-export type DraftMessage = Exclude<Message, { type: "refresh" }>;
+export type DraftMessage = Extract<Message, { type: "saveDraft" | "getDraft" | "deleteDraft" }>;
 
 export interface DraftSender {
   url?: string;

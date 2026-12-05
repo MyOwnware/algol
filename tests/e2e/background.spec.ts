@@ -1,22 +1,8 @@
 import { expect, test, type Worker } from "@playwright/test";
 import type { browser } from "wxt/browser";
-import { claudeDownFeeds, launch, okFeeds } from "./extension";
+import { claudeDownFeeds, launch, okFeeds, pollNow } from "./extension";
 
 declare const chrome: typeof browser;
-declare global {
-  var algolErrors: string[] | undefined;
-}
-
-async function pollNow(worker: Worker): Promise<void> {
-  await expect.poll(() => worker.evaluate(() => chrome.alarms.get("status-poll"))).toBeTruthy();
-  await worker.evaluate(() => {
-    globalThis.algolErrors = [];
-    const record = (message: string) => globalThis.algolErrors?.push(message);
-    self.addEventListener("error", (event) => record(event.message));
-    self.addEventListener("unhandledrejection", (event) => record(String(event.reason)));
-    void chrome.alarms.create("status-poll", { when: Date.now() });
-  });
-}
 
 async function badge(worker: Worker) {
   return worker.evaluate(async () => ({

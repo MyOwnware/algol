@@ -54,9 +54,18 @@ describe(`${target} manifest`, () => {
         matches: CHAT_SITES,
         all_frames: false,
         run_at: "document_idle",
-        js: ["content-scripts/rescue.js"],
+        js: ["content-scripts/chat.js"],
       },
     ]);
+  });
+
+  it("offers one keyboard shortcut, Alt+Shift+S, to move the prompt", () => {
+    expect(manifest.commands).toEqual({
+      "switch-prompt": {
+        suggested_key: { default: "Alt+Shift+S" },
+        description: "__MSG_commandSwitch__",
+      },
+    });
   });
 
   if (target === "firefox") {

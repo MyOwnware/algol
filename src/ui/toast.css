@@ -105,7 +105,7 @@ button {
   color: var(--text);
 }
 
-.restore {
+.primary {
   background: var(--text);
   color: var(--bg);
 }

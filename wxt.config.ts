@@ -23,6 +23,12 @@ export default defineConfig({
     default_locale: "en",
     version: "0.1.0",
     permissions: ["alarms", "storage"],
+    commands: {
+      "switch-prompt": {
+        suggested_key: { default: "Alt+Shift+S" },
+        description: "__MSG_commandSwitch__",
+      },
+    },
     // WXT adds "action" only for a popup; the badge needs it without one.
     action: {
       default_title: "Algol",

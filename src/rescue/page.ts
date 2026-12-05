@@ -1,5 +1,9 @@
 import type { Site } from "@/sites/site";
 
+// Sites fill and replace their prompt box while they load.
+export const BOX_SETTLE = 1_000;
+export const BOX_TIMEOUT = 15_000;
+
 const BLOCK = /^(P|DIV|PRE|LI|UL|OL|BLOCKQUOTE|H[1-6])$/;
 
 function first(selectors: readonly string[]): Element | undefined {

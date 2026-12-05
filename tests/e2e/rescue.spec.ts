@@ -1,142 +1,17 @@
-import { expect, test, type Locator, type Page, type Worker } from "@playwright/test";
-import type { browser } from "wxt/browser";
-import { launch, okFeeds, sitePage, type Launched } from "./extension";
-
-declare const chrome: typeof browser;
-
-interface SiteCase {
-  name: string;
-  url: string;
-  fixture: string;
-  box: string;
-  message: string;
-  csp: string;
-}
-
-// The CSP headers keep the parts of each site's real policy that could block the toast:
-// inline styles, and Trusted Types on Gemini.
-const SITES: SiteCase[] = [
-  {
-    name: "ChatGPT",
-    url: "https://chatgpt.com/",
-    fixture: "chatgpt",
-    box: '[data-composer-input] [contenteditable="true"]',
-    message: '[data-user-message-bubble="true"]',
-    csp: "default-src 'self'; style-src 'self' 'unsafe-inline'",
-  },
-  {
-    name: "ChatGPT signed out",
-    url: "https://chatgpt.com/",
-    fixture: "chatgpt-signed-out",
-    box: 'textarea[name="prompt"]',
-    message: '[data-user-message-bubble="true"]',
-    csp: "default-src 'self'; style-src 'self' 'unsafe-inline'",
-  },
-  {
-    name: "Claude",
-    url: "https://claude.ai/new",
-    fixture: "claude",
-    box: '[data-testid="chat-input"]',
-    message: '[data-testid="user-message"]',
-    csp: "default-src 'none'; script-src-attr 'none'; style-src 'unsafe-inline'",
-  },
-  {
-    name: "Gemini",
-    url: "https://gemini.google.com/app",
-    fixture: "gemini",
-    box: "rich-textarea .ql-editor",
-    message: "user-query-content",
-    csp: "default-src 'none'; style-src 'unsafe-inline', require-trusted-types-for 'script'",
-  },
-];
-
-const DRAFT = "line one\nline two";
-
-interface Opened {
-  launched: Launched;
-  page: Page;
-  box: Locator;
-  pageConsole: string[];
-}
-
-async function open(site: SiteCase): Promise<Opened> {
-  const host = new URL(site.url).hostname;
-  const launched = await launch(okFeeds(), {
-    [host]: sitePage(site.fixture, { "content-security-policy": site.csp }),
-  });
-  const page = await launched.context.newPage();
-  const pageConsole: string[] = [];
-  page.on("console", (message) => pageConsole.push(message.text()));
-  page.on("pageerror", (error) => pageConsole.push(error.message));
-  await page.goto(site.url);
-  return { launched, page, box: page.locator(site.box), pageConsole };
-}
-
-async function typeDraft({ page, box }: Opened, lines: string[]): Promise<void> {
-  await box.click();
-  for (const [index, line] of lines.entries()) {
-    if (index > 0) await page.keyboard.press("Shift+Enter");
-    await page.keyboard.type(line);
-  }
-}
-
-// Drafts without the tab id, which changes from run to run.
-async function drafts(worker: Worker) {
-  const stored = await worker.evaluate(() =>
-    chrome.storage.session.get<Record<string, { text: string }>>(null),
-  );
-  return Object.entries(stored).map(([key, { text }]) => ({ key: key.replace(/:\d+$/, ""), text }));
-}
-
-function toast(page: Page): Locator {
-  return page.getByRole("region", { name: "Restore your unsent prompt?" });
-}
-
-async function boxText(box: Locator): Promise<string> {
-  return box.evaluate((element: HTMLElement) =>
-    element instanceof HTMLTextAreaElement
-      ? element.value
-      : element.innerText.replace(/\n+/g, "\n").trim(),
-  );
-}
-
-async function cursorAtEnd(box: Locator): Promise<boolean> {
-  return box.evaluate((element) => {
-    if (document.activeElement !== element) return false;
-    if (element instanceof HTMLTextAreaElement) {
-      return element.selectionStart === element.value.length;
-    }
-    const selection = getSelection();
-    if (selection?.focusNode == null || !element.contains(selection.focusNode)) return false;
-    const after = document.createRange();
-    after.selectNodeContents(element);
-    after.setStart(selection.focusNode, selection.focusOffset);
-    // The fixture's own indentation may follow the last line.
-    return after.toString().trim() === "";
-  });
-}
-
-async function send(page: Page, site: SiteCase, text: string): Promise<void> {
-  await page.evaluate(
-    ({ box, message, text }) => {
-      const input = document.querySelector(box);
-      if (input instanceof HTMLTextAreaElement) input.value = "";
-      else input?.replaceChildren(document.createElement("p"));
-      const last = [...document.querySelectorAll(message)].at(-1);
-      const sent = last?.cloneNode() ?? document.createElement("div");
-      sent.textContent = text;
-      last?.after(sent);
-    },
-    { box: site.box, message: site.message, text },
-  );
-}
-
-function expectClean({ launched, pageConsole }: Opened): void {
-  expect(pageConsole.filter((text) => text.includes("line"))).toEqual([]);
-  expect(pageConsole.filter((text) => /error/i.test(text))).toEqual([]);
-  expect(launched.consoleErrors).toEqual([]);
-  expect(launched.otherRequests).toEqual([]);
-}
+import { expect, test } from "@playwright/test";
+import {
+  DRAFT,
+  SITES,
+  boxText,
+  cursorAtEnd,
+  drafts,
+  expectClean,
+  open,
+  send,
+  siteCase,
+  toast,
+  typeDraft,
+} from "./chat";
 
 for (const site of SITES) {
   test(`${site.name}: saves the prompt, restores it after a reload, deletes it once sent`, async () => {
@@ -171,7 +46,7 @@ for (const site of SITES) {
   });
 }
 
-const claude = SITES.find((site) => site.name === "Claude") as SiteCase;
+const claude = siteCase("Claude");
 
 test("typing while the toast is shown closes it and keeps the typing as the draft", async () => {
   const opened = await open(claude);
@@ -253,7 +128,7 @@ for (const site of SITES) {
 }
 
 test("a sent draft is deleted even when no user-message selector matches", async () => {
-  const site = SITES.find((s) => s.name === "ChatGPT") as SiteCase;
+  const site = siteCase("ChatGPT");
   const opened = await open(site);
   const { launched, page } = opened;
   await page.evaluate((message) => {

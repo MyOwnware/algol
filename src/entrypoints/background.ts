@@ -1,11 +1,13 @@
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
-import { isOwnMessage } from "@/core/messages";
+import { isOwnMessage, isPromptReply, type TabMessage } from "@/core/messages";
 import { settingsItem } from "@/core/settings";
 import { answerDraft } from "@/rescue/answer";
 import { deleteTabDrafts } from "@/rescue/store";
 import type { Badge } from "@/status/badge";
 import { refreshStatus } from "@/status/refresh";
+import { answerSwitch, switchPrompt, tabForCommand, type SwitchActions } from "@/switch/switch";
+import { deleteTransfer, transferAlarm, transferAlarmTab } from "@/switch/transfer";
 
 const ALARM = "status-poll";
 
@@ -20,15 +22,26 @@ export default defineBackground({
         void refresh().finally(() => {
           sendResponse();
         });
+      } else if (message.type === "switch" || message.type === "claimTransfer") {
+        void answerSwitch(message, sender, switchActions, Date.now()).then(sendResponse);
       } else {
         void answerDraft(message, sender, Date.now()).then(sendResponse);
       }
       return true;
     });
+    browser.commands.onCommand.addListener((command, tab) => {
+      const source = tabForCommand(command, tab);
+      if (source) void switchPrompt(source, switchActions, Date.now());
+    });
     // Needs no "tabs" permission: the event carries only the tab id.
-    browser.tabs.onRemoved.addListener((tabId) => void deleteTabDrafts(tabId));
+    browser.tabs.onRemoved.addListener((tabId) => {
+      void deleteTabDrafts(tabId);
+      void deleteTransfer(tabId);
+    });
     browser.alarms.onAlarm.addListener((alarm) => {
       if (alarm.name === ALARM) void refresh();
+      const transferTab = transferAlarmTab(alarm.name);
+      if (transferTab !== undefined) void deleteTransfer(transferTab);
     });
   },
 });
@@ -51,3 +64,26 @@ async function showBadge({ text, color, title }: Badge): Promise<void> {
     browser.action.setTitle({ title }),
   ]);
 }
+
+// None of these needs the "tabs" permission: Algol talks only to its own content script
+// and opens a tab without reading any tab's address.
+const switchActions: SwitchActions = {
+  async readPrompt(tabId) {
+    const message: TabMessage = { type: "readPrompt" };
+    // A tab without Algol's content script is not a supported chat page: nothing to move.
+    const reply: unknown = await browser.tabs.sendMessage(tabId, message).catch(() => undefined);
+    return isPromptReply(reply) ? reply : undefined;
+  },
+  async openTab(url, index) {
+    const tab = await browser.tabs.create({ url, index });
+    if (tab.id === undefined) throw new Error("The new tab has no id");
+    return tab.id;
+  },
+  async notify(tabId, notice) {
+    const message: TabMessage = { type: "notice", notice };
+    await browser.tabs.sendMessage(tabId, message);
+  },
+  async expireTransfer(tabId, when) {
+    await browser.alarms.create(transferAlarm(tabId), { when });
+  },
+};

@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { chromium, type BrowserContext, type Worker } from "@playwright/test";
+import { chromium, expect, type BrowserContext, type Worker } from "@playwright/test";
+import type { browser } from "wxt/browser";
+
+declare const chrome: typeof browser;
+declare global {
+  var algolErrors: string[] | undefined;
+}
 
 const EXTENSION = fileURLToPath(new URL("../../.output/chrome-mv3", import.meta.url));
 export const CLAUDE_AI = "rwppv331jlwc";
@@ -103,4 +109,16 @@ export async function launch(
   });
   await context.setOffline(false);
   return launched;
+}
+
+// Runs the status poll now and records errors in the background into algolErrors.
+export async function pollNow(worker: Worker): Promise<void> {
+  await expect.poll(() => worker.evaluate(() => chrome.alarms.get("status-poll"))).toBeTruthy();
+  await worker.evaluate(() => {
+    globalThis.algolErrors = [];
+    const record = (message: string) => globalThis.algolErrors?.push(message);
+    self.addEventListener("error", (event) => record(event.message));
+    self.addEventListener("unhandledrejection", (event) => record(String(event.reason)));
+    void chrome.alarms.create("status-poll", { when: Date.now() });
+  });
 }
