@@ -33,6 +33,16 @@ export function claudeDownFeeds(): Record<string, Feed> {
   return { ...okFeeds(), "status.claude.com": { status: 200, body: claude } };
 }
 
+export interface SitePage {
+  html: string;
+  headers?: Record<string, string>;
+}
+
+export function sitePage(name: string, headers?: Record<string, string>): SitePage {
+  const file = new URL(`../fixtures/sites/${name}.html`, import.meta.url);
+  return { html: readFileSync(file, "utf8"), headers };
+}
+
 export interface Launched {
   context: BrowserContext;
   worker: Worker;
@@ -43,7 +53,10 @@ export interface Launched {
 
 // Starting offline makes the install poll skip, so every feed request happens after the
 // routes below exist and never reaches a real server.
-export async function launch(feeds: Record<string, Feed>): Promise<Launched> {
+export async function launch(
+  feeds: Record<string, Feed>,
+  pages: Record<string, SitePage> = {},
+): Promise<Launched> {
   const context = await chromium.launchPersistentContext("", {
     channel: "chromium",
     offline: true,
@@ -66,12 +79,18 @@ export async function launch(feeds: Record<string, Feed>): Promise<Launched> {
   });
   context.on("request", (request) => {
     const url = new URL(request.url());
-    if (url.protocol !== "chrome-extension:" && !(url.hostname in feeds)) {
+    const routed = url.hostname in feeds || url.hostname in pages;
+    if (url.protocol !== "chrome-extension:" && !routed) {
       launched.otherRequests.push(request.url());
     }
   });
   await context.route("https://**/*", async (route) => {
     const host = new URL(route.request().url()).hostname;
+    const page = pages[host];
+    if (page !== undefined) {
+      await route.fulfill({ contentType: "text/html", headers: page.headers, body: page.html });
+      return;
+    }
     const feed = feeds[host];
     if (feed === undefined) return route.abort();
     launched.feedHits[host] = (launched.feedHits[host] ?? 0) + 1;

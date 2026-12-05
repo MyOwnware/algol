@@ -4,7 +4,9 @@ Algol has no account, ads, analytics, telemetry, crash reporting or tracking. It
 
 ## What Algol stores
 
-Your settings stay in your browser's local extension storage. The latest status of each service is stored there too: its status, the title, link and time of a current incident, when it was last checked and how many checks failed in a row. Prompt drafts are kept in session storage and are deleted when you close the browser. If you turn on keeping drafts across restarts, they are kept in local extension storage until you send the prompt or remove the extension. Algol deletes a draft once you send it.
+Your settings stay in your browser's local extension storage. The latest status of each service is stored there too: its status, the title, link and time of a current incident, when it was last checked and how many checks failed in a row.
+
+While you type in the prompt box of ChatGPT, Claude or Gemini, Algol saves the unsent text (up to 100,000 characters) and the time it was saved. The draft is kept in the browser's session storage, which stays in memory and is erased when the browser closes. Each draft belongs to one site in one tab, and only that site in that tab can get it back. Algol deletes a draft when the text appears in the conversation as a sent message, when you choose Dismiss on the restore notice, when you close the tab, or when you close the browser. Drafts are never sent anywhere and never written to logs.
 
 ## Network requests
 
@@ -23,15 +25,11 @@ These requests carry no cookies, prompts, drafts, settings or browsing data. The
 
 ## Chat pages
 
-On the supported chat sites, Algol reads the prompt box to save your draft and looks for error and usage-limit messages on the page. These signals stay in your browser and are never sent anywhere.
-
-When you move a prompt to another AI, Algol opens that service in a tab and pastes the text into its prompt box. Nothing is sent until you press send, unless you turn on auto-send. If you turn on "Bring context", Algol also copies the last few messages of the current conversation into the new prompt, only when you click to switch.
+On chatgpt.com, claude.ai and gemini.google.com, Algol reads the prompt box to save your draft, and looks for your sent message to know when to delete it. After a reload it offers to restore the draft, showing only its length and when it was saved. Nothing Algol reads on these pages leaves your browser.
 
 ## Permissions
 
 - `storage`: keeps your settings and the latest status of each service on your device.
 - `alarms`: schedules the status checks.
 
-Algol has no access to the content of any website. The status feeds above allow requests from any site, so reading them needs no extra permission.
-
-Notifications are optional. Algol asks for that permission only when you turn notifications on in Settings.
+Algol has no host permissions. Its content script runs only on chatgpt.com, claude.ai and gemini.google.com, in the top frame of the page, to save and restore your draft; your browser lists this as access to those three sites. The status feeds above allow requests from any site, so reading them needs no extra permission.
