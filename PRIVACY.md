@@ -25,9 +25,7 @@ These requests carry no cookies, prompts, drafts, settings or browsing data. The
 
 ## Chat pages
 
-On chatgpt.com, claude.ai and gemini.google.com, Algol reads the prompt box to save your draft, and looks for your sent message to know when to delete it. After a reload it offers to restore the draft, showing only its length and when it was saved. Algol also looks for error and usage-limit messages on the page. These signals stay in your browser and are never sent anywhere.
-
-When you move a prompt to another AI, Algol opens that service in a tab and pastes the text into its prompt box. Nothing is sent until you press send, unless you turn on auto-send. If you turn on "Bring context", Algol also copies the last few messages of the current conversation into the new prompt, only when you click to switch.
+On chatgpt.com, claude.ai and gemini.google.com, Algol reads the prompt box to save your draft, and looks for your sent message to know when to delete it. After a reload it offers to restore the draft, showing only its length and when it was saved. Nothing Algol reads on these pages leaves your browser.
 
 ## Permissions
 
@@ -35,5 +33,3 @@ When you move a prompt to another AI, Algol opens that service in a tab and past
 - `alarms`: schedules the status checks.
 
 Algol has no host permissions. Its content script runs only on chatgpt.com, claude.ai and gemini.google.com, in the top frame of the page, to save and restore your draft; your browser lists this as access to those three sites. The status feeds above allow requests from any site, so reading them needs no extra permission.
-
-Notifications are optional. Algol asks for that permission only when you turn notifications on in Settings.

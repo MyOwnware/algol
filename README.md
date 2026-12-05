@@ -15,14 +15,17 @@
 - See at a glance whether ChatGPT, Claude, Gemini, Perplexity, Grok, DeepSeek, Le Chat and Copilot are working. The toolbar icon shows the worst status among the services you pin.
 - Open the popup for each service's status, the current incident and a link to its official status page.
 - Keep your unsent prompt on ChatGPT, Claude and Gemini: after a reload or a crash, Algol offers to put it back.
-- Move your prompt to another AI in one click or with `Alt+Shift+S`. Algol pastes it into the new chat and lets you review it before sending.
-- Notice errors and usage limits on the page, often before the status page does, and see when a limit resets.
-- Choose your own failover order, such as Claude, then ChatGPT, then Gemini.
-- Get notified when a pinned service goes down, recovers or its limit resets. Notifications are off by default.
+
+## Coming next
+
+- Move your prompt to another AI in one click or with `Alt+Shift+S`, to review before sending.
+- Notice errors and usage limits on the chat page, and see when a limit resets.
+- Settings: your own failover order and which AIs you pin.
+- Optional notifications when a pinned AI goes down, recovers or its limit resets.
 
 ## Privacy
 
-Algol has no account, server, analytics, telemetry or remote code. Your settings and drafts stay in your browser. The only network requests it makes are GET requests to official AI status pages. Errors and limits it notices on a chat page never leave your browser. Algol will never be sold. [Privacy details](PRIVACY.md)
+Algol has no account, server, analytics, telemetry or remote code. Your settings and drafts stay in your browser. The only network requests it makes are GET requests to official AI status pages. What it reads on a chat page to save your draft never leaves your browser. Algol will never be sold. [Privacy details](PRIVACY.md)
 
 ## Development
 
