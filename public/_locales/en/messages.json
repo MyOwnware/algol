@@ -150,5 +150,31 @@
   "statusNone": {
     "message": "No feed",
     "description": "Status word: the service has no status feed Algol can read."
+  },
+  "rescueTitle": {
+    "message": "Restore your unsent prompt?",
+    "description": "Title of the notice on a chat page when a draft from this tab was not sent."
+  },
+  "rescueDetail": {
+    "message": "$COUNT$ characters, saved $TIME$",
+    "description": "Size of the unsent draft and when it was saved.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "243"
+      },
+      "time": {
+        "content": "$2",
+        "example": "2 min ago"
+      }
+    }
+  },
+  "rescueRestore": {
+    "message": "Restore",
+    "description": "Button that puts the unsent draft back into the prompt box."
+  },
+  "rescueDismiss": {
+    "message": "Dismiss",
+    "description": "Button that closes the notice without restoring the draft."
   }
 }

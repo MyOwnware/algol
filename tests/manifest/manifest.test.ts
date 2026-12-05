@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// The reviewed permission contract. Adding a permission means changing this list.
+// The reviewed permission contract. Adding a permission or a site means changing these lists.
 const PERMISSIONS = ["alarms", "storage"];
+const CHAT_SITES = ["https://chatgpt.com/*", "https://claude.ai/*", "https://gemini.google.com/*"];
 
 const target = process.env.TARGET_BROWSER;
 if (target !== "chrome" && target !== "firefox") {
@@ -43,9 +44,19 @@ describe(`${target} manifest`, () => {
     expect(manifest.permissions).toEqual(PERMISSIONS);
   });
 
-  it("has no host permissions and no content scripts", () => {
+  it("has no host permissions", () => {
     expect(manifest).not.toHaveProperty("host_permissions");
-    expect(manifest).not.toHaveProperty("content_scripts");
+  });
+
+  it("runs one content script on the three chat sites, in the top frame only", () => {
+    expect(manifest.content_scripts).toEqual([
+      {
+        matches: CHAT_SITES,
+        all_frames: false,
+        run_at: "document_idle",
+        js: ["content-scripts/rescue.js"],
+      },
+    ]);
   });
 
   if (target === "firefox") {
