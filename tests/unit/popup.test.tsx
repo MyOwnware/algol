@@ -241,6 +241,14 @@ describe("Popup with page signals", () => {
     expect(screen.getByRole("link", { name: /^Gemini\s*5 left\s*Working$/ })).toBeTruthy();
   });
 
+  it("names the page error instead of a check time when no feed has answered", () => {
+    const signals = { claude: { error: { seenAt: Date.now() - 2 * MINUTE } } };
+    renderPopup(popupModel({}, DEFAULT_SETTINGS, Date.now(), true, signals));
+    expect(screen.getByText("Errors on the chat page · 2 min ago")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Claude Slow" })).toBeTruthy();
+    expect(screen.queryByText(/^Checked /)).toBeNull();
+  });
+
   it("says Limit reached when the page named no reset time", () => {
     const signals = { claude: { limit: { seenAt: Date.now() } } };
     renderPopup(popupModel(cacheOf("ok"), DEFAULT_SETTINGS, Date.now(), true, signals));
