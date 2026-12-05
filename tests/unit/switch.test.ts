@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
+import { storage } from "wxt/utils/storage";
 import type { PromptReply } from "@/core/messages";
 import { settingsItem } from "@/core/settings";
 import { saveDraft } from "@/rescue/store";
@@ -11,7 +12,7 @@ import {
   tabForCommand,
   type SwitchActions,
 } from "@/switch/switch";
-import { TRANSFER_LIFETIME, saveTransfer } from "@/switch/transfer";
+import { TRANSFER_LIFETIME, claimTransfer, saveTransfer } from "@/switch/transfer";
 
 const NOW = 50_000;
 const SOURCE = { id: 3, index: 4 };
@@ -30,7 +31,8 @@ const CLAUDE_DOWN: StatusCache = {
 function actionsWith(prompt: PromptReply | undefined) {
   return {
     readPrompt: vi.fn<SwitchActions["readPrompt"]>(() => Promise.resolve(prompt)),
-    openTab: vi.fn<SwitchActions["openTab"]>(() => Promise.resolve(NEW_TAB)),
+    openBlankTab: vi.fn<SwitchActions["openBlankTab"]>(() => Promise.resolve(NEW_TAB)),
+    loadTab: vi.fn<SwitchActions["loadTab"]>(() => Promise.resolve()),
     notify: vi.fn<SwitchActions["notify"]>(() => Promise.resolve()),
     expireTransfer: vi.fn<SwitchActions["expireTransfer"]>(() => Promise.resolve()),
   } satisfies SwitchActions;
@@ -45,11 +47,16 @@ beforeEach(async () => {
   await statusCacheItem.setValue(CLAUDE_DOWN);
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("switchPrompt", () => {
   it("opens the target's new chat next to the source and hands it the prompt", async () => {
     const actions = actionsWith({ service: "claude", text: "line one\nline two" });
     await switchPrompt(SOURCE, actions, NOW);
-    expect(actions.openTab).toHaveBeenCalledWith("https://chatgpt.com/", 5);
+    expect(actions.openBlankTab).toHaveBeenCalledWith(5);
+    expect(actions.loadTab).toHaveBeenCalledWith(NEW_TAB, "https://chatgpt.com/");
     expect(await session()).toEqual({
       [`transfer:${String(NEW_TAB)}`]: {
         text: "line one\nline two",
@@ -61,11 +68,28 @@ describe("switchPrompt", () => {
     expect(actions.notify).not.toHaveBeenCalled();
   });
 
+  it("saves the transfer before the target page loads, however slow the save is", async () => {
+    const setItem = storage.setItem.bind(storage);
+    vi.spyOn(storage, "setItem").mockImplementation(async (key, value) => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await setItem(key, value);
+    });
+    const claimed: unknown[] = [];
+    const actions = actionsWith({ service: "claude", text: "hello" });
+    // The target page's content script claims as soon as the page starts loading.
+    const claimOnLoad = async (tabId: number): Promise<void> => {
+      claimed.push(await claimTransfer(tabId, NOW));
+    };
+    actions.loadTab.mockImplementation(claimOnLoad);
+    await switchPrompt(SOURCE, actions, NOW);
+    expect(claimed).toEqual([{ text: "hello", from: "claude", createdAt: NOW }]);
+  });
+
   it("follows the user's pinned order", async () => {
     await settingsItem.setValue({ refreshMinutes: 5, pinned: ["gemini", "claude", "chatgpt"] });
     const actions = actionsWith({ service: "claude", text: "hello" });
     await switchPrompt(SOURCE, actions, NOW);
-    expect(actions.openTab).toHaveBeenCalledWith("https://gemini.google.com/app", 5);
+    expect(actions.loadTab).toHaveBeenCalledWith(NEW_TAB, "https://gemini.google.com/app");
   });
 
   it("moves the saved draft when the prompt box is empty", async () => {
@@ -86,7 +110,7 @@ describe("switchPrompt", () => {
     const actions = actionsWith({ service: "claude", text: "" });
     await switchPrompt(SOURCE, actions, NOW);
     expect(actions.notify).toHaveBeenCalledWith(SOURCE.id, "nothingToMove");
-    expect(actions.openTab).not.toHaveBeenCalled();
+    expect(actions.openBlankTab).not.toHaveBeenCalled();
   });
 
   it("says so when no other AI works", async () => {
@@ -98,13 +122,13 @@ describe("switchPrompt", () => {
     const actions = actionsWith({ service: "claude", text: "hello" });
     await switchPrompt(SOURCE, actions, NOW);
     expect(actions.notify).toHaveBeenCalledWith(SOURCE.id, "noTarget");
-    expect(actions.openTab).not.toHaveBeenCalled();
+    expect(actions.openBlankTab).not.toHaveBeenCalled();
   });
 
   it("does nothing on a tab that is not a supported chat page", async () => {
     const actions = actionsWith(undefined);
     await switchPrompt(SOURCE, actions, NOW);
-    expect(actions.openTab).not.toHaveBeenCalled();
+    expect(actions.openBlankTab).not.toHaveBeenCalled();
     expect(actions.notify).not.toHaveBeenCalled();
   });
 });
@@ -130,7 +154,8 @@ describe("answerSwitch", () => {
     const actions = actionsWith({ service: "claude", text: "hello" });
     await answerSwitch({ type: "switch" }, CLAUDE, actions, NOW);
     expect(actions.readPrompt).toHaveBeenCalledWith(3);
-    expect(actions.openTab).toHaveBeenCalledWith("https://chatgpt.com/", 5);
+    expect(actions.openBlankTab).toHaveBeenCalledWith(5);
+    expect(actions.loadTab).toHaveBeenCalledWith(NEW_TAB, "https://chatgpt.com/");
   });
 
   it("lets a tab claim only its own transfer", async () => {

@@ -74,10 +74,13 @@ const switchActions: SwitchActions = {
     const reply: unknown = await browser.tabs.sendMessage(tabId, message).catch(() => undefined);
     return isPromptReply(reply) ? reply : undefined;
   },
-  async openTab(url, index) {
-    const tab = await browser.tabs.create({ url, index });
+  async openBlankTab(index) {
+    const tab = await browser.tabs.create({ url: "about:blank", index });
     if (tab.id === undefined) throw new Error("The new tab has no id");
     return tab.id;
+  },
+  async loadTab(tabId, url) {
+    await browser.tabs.update(tabId, { url });
   },
   async notify(tabId, notice) {
     const message: TabMessage = { type: "notice", notice };

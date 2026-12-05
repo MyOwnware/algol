@@ -92,6 +92,7 @@ test("Claude is down: the pill moves the prompt to a new ChatGPT tab, unsent", a
   expect(overlaps(pillBox, sendBox)).toBe(false);
   expect(overlaps(pillBox, promptBox)).toBe(false);
 
+  const tabsBefore = launched.context.pages();
   const target = await switchToNewTab(opened);
   const targetConsole = recordConsole(target);
   const moved = toast(target, "Prompt moved from Claude");
@@ -104,6 +105,14 @@ test("Claude is down: the pill moves the prompt to a new ChatGPT tab, unsent", a
   await expect(target.locator(chatgpt.message)).toHaveCount(1);
   expect(await transfers(launched.worker)).toEqual([]);
   await shoot(moved, target, "toast-moved");
+
+  // Exactly one new tab, and the source tab is left as it was.
+  expect(launched.context.pages()).toEqual([...tabsBefore, target]);
+  expect(target.url()).toBe(chatgpt.url);
+  expect(page.url()).toBe(claude.url);
+  expect(await boxText(opened.box)).toBe(DRAFT);
+  await expect(page.locator(claude.message)).toHaveCount(1);
+  await expect(pill(page)).toBeVisible();
 
   expectClean(opened, targetConsole);
   await launched.context.close();

@@ -17,7 +17,8 @@ export interface SourceTab {
 export interface SwitchActions {
   // Undefined when the tab has no Algol content script: it is not a supported chat page.
   readPrompt: (tabId: number) => Promise<PromptReply | undefined>;
-  openTab: (url: string, index: number) => Promise<number>;
+  openBlankTab: (index: number) => Promise<number>;
+  loadTab: (tabId: number, url: string) => Promise<void>;
   notify: (tabId: number, notice: Notice) => Promise<void>;
   expireTransfer: (tabId: number, when: number) => Promise<void>;
 }
@@ -48,9 +49,12 @@ export async function switchPrompt(
     await actions.notify(source.id, "noTarget");
     return;
   }
-  const tabId = await actions.openTab(target.newChatUrl, source.index + 1);
+  // The tab exists, and the transfer is saved under its id, before the target page loads:
+  // its content script cannot ask before there is something to claim.
+  const tabId = await actions.openBlankTab(source.index + 1);
   await saveTransfer(tabId, { text: capDraft(text), from: prompt.service, createdAt: now });
   await actions.expireTransfer(tabId, now + TRANSFER_LIFETIME);
+  await actions.loadTab(tabId, target.newChatUrl);
 }
 
 export function tabForCommand(
