@@ -12,6 +12,7 @@ import { claude } from "@/sites/claude";
 
 let send: ReturnType<typeof vi.fn<(message: unknown) => Promise<void>>>;
 let onBoxInput: ReturnType<typeof vi.fn<() => void>>;
+let onSent: ReturnType<typeof vi.fn<() => void>>;
 let watcher: DraftWatcher;
 let box: HTMLElement;
 
@@ -32,7 +33,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   send = vi.fn(() => Promise.resolve());
   onBoxInput = vi.fn();
-  watcher = watchDrafts(claude, send, onBoxInput);
+  onSent = vi.fn();
+  watcher = watchDrafts(claude, send, onBoxInput, onSent);
   box = document.createElement("div");
   box.contentEditable = "true";
   box.dataset.testid = "chat-input";
@@ -90,8 +92,10 @@ describe("deleting", () => {
     type("hello world");
     vi.advanceTimersByTime(SAVE_DELAY);
     showSentMessage("hello world");
+    expect(onSent).not.toHaveBeenCalled();
     vi.advanceTimersByTime(SENT_CHECK_DELAY);
     expect(send).toHaveBeenLastCalledWith({ type: "deleteDraft" });
+    expect(onSent).toHaveBeenCalledOnce();
   });
 
   it("saves, then deletes, a prompt sent before typing paused", () => {
