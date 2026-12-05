@@ -4,8 +4,10 @@ import { isOwnMessage, isPromptReply, type TabMessage } from "@/core/messages";
 import { settingsItem } from "@/core/settings";
 import { answerDraft } from "@/rescue/answer";
 import { deleteTabDrafts } from "@/rescue/store";
+import { answerSignal, expireSignals } from "@/signals/answer";
+import { nextExpiry, type PageSignals } from "@/signals/store";
 import type { Badge } from "@/status/badge";
-import { refreshStatus } from "@/status/refresh";
+import { currentBadge, refreshStatus } from "@/status/refresh";
 import {
   answerPopup,
   answerSwitch,
@@ -16,6 +18,7 @@ import {
 import { deleteTransfer, transferAlarm, transferAlarmTab } from "@/switch/transfer";
 
 const ALARM = "status-poll";
+const SIGNALS_ALARM = "page-signals";
 
 export default defineBackground({
   main() {
@@ -35,6 +38,12 @@ export default defineBackground({
         void answerPopup(message, sender, extensionUrl, switchActions, Date.now()).then(
           sendResponse,
         );
+      } else if (message.type === "pageSignal" || message.type === "answered") {
+        void answerSignal(message, sender, Date.now())
+          .then((signals) => signals && showSignals(signals))
+          .finally(() => {
+            sendResponse();
+          });
       } else {
         void answerDraft(message, sender, Date.now()).then(sendResponse);
       }
@@ -51,6 +60,7 @@ export default defineBackground({
     });
     browser.alarms.onAlarm.addListener((alarm) => {
       if (alarm.name === ALARM) void refresh();
+      if (alarm.name === SIGNALS_ALARM) void expireSignals(Date.now()).then(showSignals);
       const transferTab = transferAlarmTab(alarm.name);
       if (transferTab !== undefined) void deleteTransfer(transferTab);
     });
@@ -66,6 +76,14 @@ async function start(): Promise<void> {
 async function refresh(): Promise<void> {
   if (!navigator.onLine) return;
   await showBadge(await refreshStatus(Date.now()));
+}
+
+// The badge follows what chat pages report, and changes again when that runs out.
+async function showSignals(signals: PageSignals): Promise<void> {
+  await showBadge(await currentBadge(Date.now()));
+  const when = nextExpiry(signals);
+  if (when === undefined) await browser.alarms.clear(SIGNALS_ALARM);
+  else await browser.alarms.create(SIGNALS_ALARM, { when });
 }
 
 async function showBadge({ text, color, title }: Badge): Promise<void> {
