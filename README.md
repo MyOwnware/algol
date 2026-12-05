@@ -1,6 +1,6 @@
 <h1 align="center">Algol</h1>
 
-<p align="center">Know when ChatGPT, Claude or Gemini is down, and keep a copy of your unsent prompt.</p>
+<p align="center">Know when ChatGPT, Claude or Gemini is down, keep a copy of your unsent prompt, and move it to an AI that works.</p>
 
 <p align="center">
   <a href="https://github.com/MyOwnware/algol/actions/workflows/ci.yml"><img src="https://github.com/MyOwnware/algol/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
@@ -15,17 +15,17 @@
 - See at a glance whether ChatGPT, Claude, Gemini, Perplexity, Grok, DeepSeek, Le Chat and Copilot are working. The toolbar icon shows the worst status among the services you pin.
 - Open the popup for each service's status, the current incident and a link to its official status page.
 - Keep your unsent prompt on ChatGPT, Claude and Gemini: after a reload or a crash, Algol offers to put it back.
+- Move your prompt to another AI when the one you are on has problems: a notice above the prompt box offers the next working AI among ChatGPT, Claude and Gemini, and `Alt+Shift+S` does the same at any time. Algol pastes the prompt into a new chat in a new tab; you review it and press send.
 
 ## Coming next
 
-- Move your prompt to another AI in one click or with `Alt+Shift+S`, to review before sending.
 - Notice errors and usage limits on the chat page, and see when a limit resets.
 - Settings: your own failover order and which AIs you pin.
 - Optional notifications when a pinned AI goes down, recovers or its limit resets.
 
 ## Privacy
 
-Algol has no account, server, analytics, telemetry or remote code. Your settings and drafts stay in your browser. The only network requests it makes are GET requests to official AI status pages. What it reads on a chat page to save your draft never leaves your browser. Algol will never be sold. [Privacy details](PRIVACY.md)
+Algol has no account, server, analytics, telemetry or remote code. Your settings and drafts stay in your browser. The only network requests it makes are GET requests to official AI status pages. What it reads on a chat page to save or move your prompt never leaves your browser. Algol will never be sold. [Privacy details](PRIVACY.md)
 
 ## Development
 

@@ -8,6 +8,8 @@ Your settings stay in your browser's local extension storage. The latest status 
 
 While you type in the prompt box of ChatGPT, Claude or Gemini, Algol saves the unsent text (up to 100,000 characters) and the time it was saved. The draft is kept in the browser's session storage, which stays in memory and is erased when the browser closes. Each draft belongs to one site in one tab, and only that site in that tab can get it back. Algol deletes a draft when the text appears in the conversation as a sent message, when you choose Dismiss on the restore notice, when you close the tab, or when you close the browser. Drafts are never sent anywhere and never written to logs.
 
+When you move a prompt to another AI, Algol keeps the text (up to 100,000 characters), the AI it came from and the time in session storage, for the one new tab it opens. Only that tab can take it, and taking it deletes it. If the tab does not take it, Algol deletes it after 60 seconds, or sooner when the tab closes. The text is never sent anywhere and never written to logs; it goes only into the prompt box of that tab, where nothing is sent until you press send.
+
 ## Network requests
 
 The only network requests Algol makes are GET requests to these official status feeds:
@@ -19,17 +21,17 @@ The only network requests Algol makes are GET requests to these official status 
 
 Algol checks them when the browser starts or the extension is installed, then every 5 minutes. It also checks them when you press refresh in the popup, and when you open the popup and the last check is older than 5 minutes. It skips a check while your device is offline. If a feed keeps failing, Algol waits longer between attempts, up to 30 minutes.
 
-The popup itself makes no network requests and loads no remote fonts or images. Clicking a service in the popup opens its chat page in a new tab, as any link does.
+The popup itself makes no network requests and loads no remote fonts or images. Clicking a service in the popup opens its chat page in a new tab, as any link does. Moving a prompt opens the new-chat page of the AI you move it to, in a new tab, in the same way; the prompt is not part of that page's address.
 
 These requests carry no cookies, prompts, drafts, settings or browsing data. The status page provider can see your IP address and the request, as with any website you visit.
 
 ## Chat pages
 
-On chatgpt.com, claude.ai and gemini.google.com, Algol reads the prompt box to save your draft, and looks for your sent message to know when to delete it. After a reload it offers to restore the draft, showing only its length and when it was saved. Nothing Algol reads on these pages leaves your browser.
+On chatgpt.com, claude.ai and gemini.google.com, Algol reads the prompt box to save your draft, and looks for your sent message to know when to delete it. After a reload it offers to restore the draft, showing only its length and when it was saved. When the official status of the site is degraded or down, it shows a notice above the prompt box offering to move your prompt; that notice uses the status Algol already stored and makes no request. When you move a prompt, Algol reads the prompt box of that tab once, and pastes the text into the new tab's prompt box. Nothing Algol reads on these pages leaves your browser.
 
 ## Permissions
 
 - `storage`: keeps your settings and the latest status of each service on your device.
 - `alarms`: schedules the status checks.
 
-Algol has no host permissions. Its content script runs only on chatgpt.com, claude.ai and gemini.google.com, in the top frame of the page, to save and restore your draft; your browser lists this as access to those three sites. The status feeds above allow requests from any site, so reading them needs no extra permission.
+Algol has no host permissions. Its content script runs only on chatgpt.com, claude.ai and gemini.google.com, in the top frame of the page, to save, restore and move your prompt; your browser lists this as access to those three sites. The status feeds above allow requests from any site, so reading them needs no extra permission.
