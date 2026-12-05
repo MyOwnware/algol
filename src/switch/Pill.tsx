@@ -1,20 +1,34 @@
-import { t } from "@/core/i18n";
-import { serviceName } from "@/core/services";
+import { t, type Text } from "@/core/i18n";
+import { serviceName, type ServiceId } from "@/core/services";
 import type { Site } from "@/sites/site";
+import type { Problem } from "./target";
 
 export interface PillProps {
-  status: "degraded" | "down";
+  problem: Problem;
+  // The AI of this page, and when its usage limit resets, already formatted.
+  source: ServiceId;
+  resets?: string;
   target: Site;
   onSwitch: () => void;
   onHide: () => void;
 }
 
-export function Pill({ status, target, onSwitch, onHide }: PillProps) {
+function problemText({ problem, source, resets }: PillProps): Text {
+  if (problem !== "limit") return { key: "pillProblem" };
+  const name = serviceName(source);
+  return resets === undefined
+    ? { key: "pillLimit", substitutions: [name] }
+    : { key: "pillLimitResets", substitutions: [name, resets] };
+}
+
+export function Pill(props: PillProps) {
+  const { problem, target, onSwitch, onHide } = props;
   const hide = t({ key: "pillHide" });
+  const text = t(problemText(props));
   return (
-    <div class={`pill status-${status}`} role="region" aria-label={t({ key: "pillProblem" })}>
+    <div class={`pill status-${problem}`} role="region" aria-label={text}>
       <span class="dot" aria-hidden="true" />
-      <span class="problem">{t({ key: "pillProblem" })}</span>
+      <span class="problem">{text}</span>
       <button type="button" class="switch" onClick={onSwitch}>
         {t({ key: "pillSwitch", substitutions: [serviceName(target.service)] })}
         <svg viewBox="0 0 24 24" aria-hidden="true">

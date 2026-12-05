@@ -3,6 +3,8 @@ import type { ServiceId } from "@/core/services";
 import { settingsItem } from "@/core/settings";
 import { capDraft, isBlank } from "@/rescue/draft";
 import { getDraft } from "@/rescue/store";
+import { pageSignalsItem } from "@/signals/store";
+import { limitedServices, withPageErrors } from "@/signals/view";
 import { siteForUrl } from "@/sites/site";
 import { statusCacheItem } from "@/status/cache";
 import { chooseTarget, switchCandidates } from "./target";
@@ -54,14 +56,19 @@ export async function switchPrompt(
     await actions.notify(source.id, "nothingToMove");
     return;
   }
-  const [settings, cache] = await Promise.all([
+  const [settings, feeds, signals] = await Promise.all([
     settingsItem.getValue(),
     statusCacheItem.getValue(),
+    pageSignalsItem.getValue(),
   ]);
+  const cache = withPageErrors(feeds, signals, now);
+  const limited = limitedServices(signals, now);
   const target =
     chosen === undefined
-      ? chooseTarget(service, settings.pinned, cache)
-      : switchCandidates(service, settings.pinned, cache).find((site) => site.service === chosen);
+      ? chooseTarget(service, settings.pinned, cache, limited)
+      : switchCandidates(service, settings.pinned, cache, limited).find(
+          (site) => site.service === chosen,
+        );
   if (target === undefined) {
     await actions.notify(source.id, "noTarget");
     return;

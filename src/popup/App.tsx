@@ -3,6 +3,8 @@ import { browser } from "wxt/browser";
 import { sendMessage, type PromptReply } from "@/core/messages";
 import type { ServiceId } from "@/core/services";
 import { settingsItem, type Settings } from "@/core/settings";
+import { pageSignalsItem, type PageSignals } from "@/signals/store";
+import { limitedServices, withPageErrors } from "@/signals/view";
 import { statusCacheItem, type StatusCache } from "@/status/cache";
 import { copyText } from "@/ui/edit";
 import { popupModel } from "./model";
@@ -12,6 +14,7 @@ import { promptSection, shortcutKeys } from "./prompt";
 interface Stored {
   cache: StatusCache;
   settings: Settings;
+  signals: PageSignals;
 }
 
 interface Source {
@@ -58,15 +61,27 @@ export function App({ requestRefresh = () => sendMessage({ type: "refresh" }) }:
     const unwatchSettings = settingsItem.watch((settings) => {
       setStored((current) => current && { ...current, settings });
     });
+    const unwatchSignals = pageSignalsItem.watch((signals) => {
+      setStored((current) => current && { ...current, signals });
+    });
     return () => {
       unwatchCache();
       unwatchSettings();
+      unwatchSignals();
     };
   }, []);
 
   if (stored === undefined) return null;
   const model = popupModel(stored.cache, stored.settings, Date.now(), navigator.onLine);
-  const section = source && promptSection(source.prompt, stored.settings.pinned, stored.cache);
+  const now = Date.now();
+  const section =
+    source &&
+    promptSection(
+      source.prompt,
+      stored.settings.pinned,
+      withPageErrors(stored.cache, stored.signals, now),
+      limitedServices(stored.signals, now),
+    );
   const prompt = source &&
     section && {
       section,
@@ -104,9 +119,10 @@ async function loadSource(): Promise<Source | undefined> {
 }
 
 async function load(): Promise<Stored> {
-  const [cache, settings] = await Promise.all([
+  const [cache, settings, signals] = await Promise.all([
     statusCacheItem.getValue(),
     settingsItem.getValue(),
+    pageSignalsItem.getValue(),
   ]);
-  return { cache, settings };
+  return { cache, settings, signals };
 }

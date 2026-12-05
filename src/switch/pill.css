@@ -58,7 +58,8 @@
   background: var(--status);
 }
 
-.status-degraded {
+.status-degraded,
+.status-limit {
   --status: var(--degraded);
 }
 

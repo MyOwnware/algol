@@ -26,10 +26,11 @@ export function promptSection(
   prompt: PromptReply | undefined,
   pinned: readonly ServiceId[],
   cache: StatusCache,
+  limited: readonly ServiceId[],
 ): PromptSection | undefined {
   if (prompt === undefined || isBlank(prompt.text)) return undefined;
-  const best = chooseTarget(prompt.service, pinned, cache);
-  const targets = switchCandidates(prompt.service, pinned, cache).map((site) => ({
+  const best = chooseTarget(prompt.service, pinned, cache, limited);
+  const targets = switchCandidates(prompt.service, pinned, cache, limited).map((site) => ({
     service: site.service,
     name: serviceName(site.service),
     slow: cache[site.service]?.status === "degraded",
