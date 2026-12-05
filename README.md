@@ -14,7 +14,7 @@
 
 - See at a glance whether ChatGPT, Claude, Gemini, Perplexity, Grok, DeepSeek, Le Chat and Copilot are working. The toolbar icon shows the worst status among the services you pin.
 - Open the popup for each service's status, the current incident and a link to its official status page.
-- Keep your unsent prompt. Algol saves what you type, so a reload or an error page does not lose it.
+- Keep your unsent prompt on ChatGPT, Claude and Gemini: after a reload or a crash, Algol offers to put it back.
 - Move your prompt to another AI in one click or with `Alt+Shift+S`. Algol pastes it into the new chat and lets you review it before sending.
 - Notice errors and usage limits on the page, often before the status page does, and see when a limit resets.
 - Choose your own failover order, such as Claude, then ChatGPT, then Gemini.

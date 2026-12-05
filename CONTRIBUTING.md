@@ -13,7 +13,7 @@ Open an issue to agree on the change before you start, unless it is a small fix.
 npm ci            # install dependencies and git hooks
 npm run dev       # run in Chrome with live reload (npm run dev:firefox for Firefox)
 npm run check     # format check, lint, typecheck and tests with coverage
-npm run test:e2e  # build, then test the background and popup in Chromium (once: npx playwright install chromium)
+npm run test:e2e  # build, then test the background, popup and prompt rescue in Chromium (once: npx playwright install chromium)
 ```
 
 The pre-commit hook checks formatting, lint and types. The pre-push hook runs the tests.
