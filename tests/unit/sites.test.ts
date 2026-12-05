@@ -33,6 +33,10 @@ describe("siteForUrl", () => {
   });
 });
 
+it("opens each site's new chat on its own origin", () => {
+  for (const site of sites) expect(new URL(site.newChatUrl).origin).toBe(site.origin);
+});
+
 it("matches each site's whole origin and nothing else", () => {
   expect(siteMatches).toEqual([
     "https://chatgpt.com/*",

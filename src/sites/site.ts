@@ -9,6 +9,7 @@ import { gemini } from "./gemini";
 export interface Site {
   service: ServiceId;
   origin: string;
+  newChatUrl: string;
   promptBox: readonly string[];
   userMessage: readonly string[];
   conversation: readonly string[];

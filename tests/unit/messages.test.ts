@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { isOwnMessage } from "@/core/messages";
+import { describe, expect, it, vi } from "vitest";
+import { fakeBrowser } from "wxt/testing/fake-browser";
+import { isOwnMessage, isPromptReply, isTabMessage, sendMessage } from "@/core/messages";
 
 const OWN = "own-extension-id";
 
@@ -9,6 +10,8 @@ describe("isOwnMessage", () => {
     { type: "saveDraft", text: "hello" },
     { type: "getDraft" },
     { type: "deleteDraft" },
+    { type: "switch" },
+    { type: "claimTransfer" },
   ])("accepts $type from our own extension", (message) => {
     expect(isOwnMessage(message, { id: OWN }, OWN)).toBe(true);
   });
@@ -29,5 +32,53 @@ describe("isOwnMessage", () => {
     ["a string", "refresh"],
   ])("rejects %s", (_, message) => {
     expect(isOwnMessage(message, { id: OWN }, OWN)).toBe(false);
+  });
+});
+
+describe("isTabMessage", () => {
+  it.each([
+    { type: "readPrompt" },
+    { type: "notice", notice: "nothingToMove" },
+    { type: "notice", notice: "noTarget" },
+  ])("accepts $type from our own extension", (message) => {
+    expect(isTabMessage(message, { id: OWN }, OWN)).toBe(true);
+  });
+
+  it.each([
+    ["another extension", { type: "readPrompt" }, "other"],
+    ["an unknown notice", { type: "notice", notice: "hello" }, OWN],
+    ["a notice without a key", { type: "notice" }, OWN],
+    ["a background message", { type: "refresh" }, OWN],
+    ["null", null, OWN],
+  ])("rejects %s", (_, message, id) => {
+    expect(isTabMessage(message, { id }, OWN)).toBe(false);
+  });
+});
+
+describe("isPromptReply", () => {
+  it("accepts the prompt of a supported site", () => {
+    expect(isPromptReply({ service: "claude", text: "" })).toBe(true);
+  });
+
+  it.each([
+    ["a site Algol cannot paste into", { service: "perplexity", text: "x" }],
+    ["a reply without text", { service: "claude" }],
+    ["no reply", undefined],
+    ["a string", "claude"],
+  ])("rejects %s", (_, value) => {
+    expect(isPromptReply(value)).toBe(false);
+  });
+});
+
+describe("sendMessage", () => {
+  it("turns the null that Chrome delivers for an empty reply into undefined", async () => {
+    vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(null as never);
+    await expect(sendMessage({ type: "getDraft" })).resolves.toBeUndefined();
+  });
+
+  it("passes a reply through", async () => {
+    const draft = { text: "hello", savedAt: 1 };
+    vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(draft as never);
+    await expect(sendMessage({ type: "getDraft" })).resolves.toEqual(draft);
   });
 });

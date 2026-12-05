@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { chromium, type BrowserContext, type Worker } from "@playwright/test";
+import { chromium, expect, type BrowserContext, type Worker } from "@playwright/test";
+import type { browser } from "wxt/browser";
+
+declare const chrome: typeof browser;
+declare global {
+  var algolErrors: string[] | undefined;
+}
 
 const EXTENSION = fileURLToPath(new URL("../../.output/chrome-mv3", import.meta.url));
 export const CLAUDE_AI = "rwppv331jlwc";
@@ -25,12 +31,52 @@ export function okFeeds(): Record<string, Feed> {
 }
 
 export function claudeDownFeeds(): Record<string, Feed> {
-  const claude = fixture("statuspage-claude");
-  const components = claude.components as { id: string; status: string }[];
-  claude.components = components.map((c) =>
-    c.id === CLAUDE_AI ? { ...c, status: "major_outage" } : c,
+  return downFeeds(["claude"]);
+}
+
+function statuspageDown(name: string, ids: string[]): Feed {
+  const body = fixture(name);
+  const components = body.components as { id: string; status: string }[];
+  body.components = components.map((c) =>
+    ids.includes(c.id) ? { ...c, status: "major_outage" } : c,
   );
-  return { ...okFeeds(), "status.claude.com": { status: 200, body: claude } };
+  return { status: 200, body };
+}
+
+const GEMINI_DOWN: Feed = {
+  status: 200,
+  body: [
+    {
+      affected_products: [{ id: "npdyhgECDJ6tB66MxXyo", title: "Gemini" }],
+      begin: "2026-01-01T00:00:00+00:00",
+      external_desc: "Gemini is unavailable",
+      modified: "2026-01-01T00:00:00+00:00",
+      status_impact: "SERVICE_OUTAGE",
+      uri: "incidents/lorem",
+    },
+  ],
+};
+
+const DOWN: Record<string, [string, Feed]> = {
+  chatgpt: [
+    "status.openai.com",
+    statuspageDown("statuspage-openai", [
+      "01JMXBNJXGV1T5GT2M9XA83XNG",
+      "01JMXBNJXG1S2D9V65P1ZZTD94",
+    ]),
+  ],
+  claude: ["status.claude.com", statuspageDown("statuspage-claude", [CLAUDE_AI])],
+  gemini: ["www.google.com", GEMINI_DOWN],
+};
+
+// Every poll reads the same feeds, so these statuses hold however often the background polls.
+export function downFeeds(services: string[]): Record<string, Feed> {
+  const down = services.map((id) => {
+    const entry = DOWN[id];
+    if (entry === undefined) throw new Error(`No down feed for ${id}`);
+    return entry;
+  });
+  return { ...okFeeds(), ...Object.fromEntries(down) };
 }
 
 export interface SitePage {
@@ -103,4 +149,16 @@ export async function launch(
   });
   await context.setOffline(false);
   return launched;
+}
+
+// Runs the status poll now and records errors in the background into algolErrors.
+export async function pollNow(worker: Worker): Promise<void> {
+  await expect.poll(() => worker.evaluate(() => chrome.alarms.get("status-poll"))).toBeTruthy();
+  await worker.evaluate(() => {
+    globalThis.algolErrors = [];
+    const record = (message: string) => globalThis.algolErrors?.push(message);
+    self.addEventListener("error", (event) => record(event.message));
+    self.addEventListener("unhandledrejection", (event) => record(String(event.reason)));
+    void chrome.alarms.create("status-poll", { when: Date.now() });
+  });
 }

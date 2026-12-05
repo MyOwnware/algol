@@ -4,7 +4,7 @@
     "description": "Extension name."
   },
   "extDescription": {
-    "message": "Shows whether AI chat services are working and keeps a copy of your unsent prompt.",
+    "message": "Shows whether AI chat services are working, keeps your unsent prompt, and moves it to one that works.",
     "description": "Extension description in the store and the extensions page."
   },
   "refreshNow": {
@@ -173,8 +173,60 @@
     "message": "Restore",
     "description": "Button that puts the unsent draft back into the prompt box."
   },
-  "rescueDismiss": {
+  "dismiss": {
     "message": "Dismiss",
-    "description": "Button that closes the notice without restoring the draft."
+    "description": "Button that closes a notice on a chat page."
+  },
+  "commandSwitch": {
+    "message": "Move your prompt to the next working AI",
+    "description": "Keyboard shortcut description in the browser shortcut settings."
+  },
+  "pillProblem": {
+    "message": "This AI is having problems",
+    "description": "Pill on a chat page whose official status is slow or down."
+  },
+  "pillSwitch": {
+    "message": "Switch to $SERVICE$",
+    "description": "Pill button that moves the prompt to another AI.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "ChatGPT"
+      }
+    }
+  },
+  "pillHide": {
+    "message": "Hide",
+    "description": "Accessible name of the button that hides the pill until the status changes."
+  },
+  "movedTitle": {
+    "message": "Prompt moved from $SERVICE$",
+    "description": "Notice after Algol pasted a prompt from another AI.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "movedDetail": {
+    "message": "Review it and press send.",
+    "description": "Second line of the notice after a prompt was moved: Algol never sends it."
+  },
+  "pasteFailed": {
+    "message": "Couldn't paste your prompt.",
+    "description": "Notice when the moved prompt could not be put into the prompt box."
+  },
+  "copyPrompt": {
+    "message": "Copy prompt",
+    "description": "Button that copies the moved prompt to the clipboard."
+  },
+  "nothingToMove": {
+    "message": "Nothing to move: the prompt box is empty",
+    "description": "Notice when switching with an empty prompt box and no saved draft."
+  },
+  "noTarget": {
+    "message": "No other AI is working right now",
+    "description": "Notice when switching but no pinned AI is working."
   }
 }

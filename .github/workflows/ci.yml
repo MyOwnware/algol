@@ -91,5 +91,6 @@ jobs:
           path: |
             test-results/**/popup-*.png
             test-results/**/toast-*.png
+            test-results/**/pill-*.png
           if-no-files-found: error
           retention-days: 7

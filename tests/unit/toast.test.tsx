@@ -2,88 +2,90 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import type { Draft } from "@/rescue/draft";
-import { RestoreToast } from "@/rescue/RestoreToast";
-import { showRestoreToast } from "@/rescue/toast";
+import { showToast } from "@/ui/notify";
+import { Toast } from "@/ui/Toast";
 import { getMessage } from "../helpers/messages";
-
-const draft: Draft = { text: "x".repeat(1243), savedAt: 0 };
-
-function renderToast() {
-  const onRestore = vi.fn();
-  const onDismiss = vi.fn();
-  render(<RestoreToast draft={draft} now={120_000} onRestore={onRestore} onDismiss={onDismiss} />);
-  return { onRestore, onDismiss, toast: screen.getByRole("region") };
-}
 
 beforeEach(() => {
   fakeBrowser.reset();
   vi.spyOn(fakeBrowser.i18n, "getMessage").mockImplementation(getMessage);
-  vi.useFakeTimers();
 });
 
 afterEach(() => {
   cleanup();
   document.body.replaceChildren();
-  vi.useRealTimers();
 });
 
-describe("RestoreToast", () => {
-  it("says how long the draft is and when it was saved, never what it says", () => {
-    const { toast } = renderToast();
-    expect(screen.getByRole("heading", { name: "Restore your unsent prompt?" })).toBeTruthy();
-    expect(screen.getByText("1,243 characters, saved 2 min ago")).toBeTruthy();
-    expect(toast.textContent).not.toContain("xxx");
-  });
-
-  it("restores or dismisses on click", () => {
-    const { onRestore, onDismiss } = renderToast();
-    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
-    expect(onRestore).toHaveBeenCalledOnce();
+describe("Toast", () => {
+  it("shows a title, a detail and both buttons", () => {
+    const run = vi.fn();
+    const onDismiss = vi.fn();
+    render(
+      <Toast title="Title" detail="Detail" action={{ label: "Do", run }} onDismiss={onDismiss} />,
+    );
+    expect(screen.getByRole("heading", { name: "Title" })).toBeTruthy();
+    expect(screen.getByText("Detail")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Do" }));
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(run).toHaveBeenCalledOnce();
     expect(onDismiss).toHaveBeenCalledOnce();
   });
 
-  it("stays until the user answers", () => {
-    const { onRestore, onDismiss } = renderToast();
-    vi.advanceTimersByTime(60_000);
-    expect(screen.getByRole("region")).toBeTruthy();
-    expect(onRestore).not.toHaveBeenCalled();
-    expect(onDismiss).not.toHaveBeenCalled();
+  it("can be a plain notice with only Dismiss", () => {
+    render(<Toast title="Title" onDismiss={vi.fn()} />);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Dismiss"]);
   });
 });
 
-describe("showRestoreToast", () => {
-  function show() {
-    const actions = { onRestore: vi.fn(), onDismiss: vi.fn() };
-    const close = showRestoreToast(draft, 0, actions);
-    const host = document.querySelector("algol-restore");
-    const button = (name: string) =>
-      [...(host?.shadowRoot?.querySelectorAll("button") ?? [])].find((b) => b.textContent === name);
-    return { actions, host, button, close };
-  }
+describe("showToast", () => {
+  const host = () => document.querySelector("algol-toast");
+  const button = (name: string) =>
+    [...(host()?.shadowRoot?.querySelectorAll("button") ?? [])].find((b) => b.textContent === name);
 
   it("shows the toast with its styles inside a shadow root", () => {
-    const { host } = show();
-    expect(host?.shadowRoot?.querySelector("style")).not.toBeNull();
-    expect(host?.shadowRoot?.textContent).toContain("Restore your unsent prompt?");
+    showToast(document.body, { title: "Hello" });
+    expect(host()?.shadowRoot?.querySelector("style")).not.toBeNull();
+    expect(host()?.shadowRoot?.textContent).toContain("Hello");
   });
 
-  it.each([
-    ["Restore", "onRestore"],
-    ["Dismiss", "onDismiss"],
-  ] as const)("removes the toast, then runs the action, on %s", (name, action) => {
-    const { actions, button } = show();
-    button(name)?.click();
-    expect(document.querySelector("algol-restore")).toBeNull();
-    expect(actions[action]).toHaveBeenCalledOnce();
+  it("replaces the toast shown before", () => {
+    showToast(document.body, { title: "First" });
+    showToast(document.body, { title: "Second" });
+    expect(document.querySelectorAll("algol-toast")).toHaveLength(1);
+    expect(host()?.shadowRoot?.textContent).toContain("Second");
   });
 
-  it("closes without running either action when the user starts typing", () => {
-    const { actions, close } = show();
+  it("removes the toast, then runs the action", () => {
+    const run = vi.fn(() => {
+      expect(host()).toBeNull();
+    });
+    showToast(document.body, { title: "Hello", action: { label: "Do", run } });
+    button("Do")?.click();
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it("removes the toast on Dismiss, with or without a handler", () => {
+    const onDismiss = vi.fn();
+    showToast(document.body, { title: "Hello", onDismiss });
+    button("Dismiss")?.click();
+    expect(host()).toBeNull();
+    expect(onDismiss).toHaveBeenCalledOnce();
+    showToast(document.body, { title: "Hello" });
+    button("Dismiss")?.click();
+    expect(host()).toBeNull();
+  });
+
+  it("closes without running either action", () => {
+    const run = vi.fn();
+    const onDismiss = vi.fn();
+    const close = showToast(document.body, {
+      title: "Hello",
+      action: { label: "Do", run },
+      onDismiss,
+    });
     close();
-    expect(document.querySelector("algol-restore")).toBeNull();
-    expect(actions.onRestore).not.toHaveBeenCalled();
-    expect(actions.onDismiss).not.toHaveBeenCalled();
+    expect(host()).toBeNull();
+    expect(run).not.toHaveBeenCalled();
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 });
