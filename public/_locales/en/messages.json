@@ -262,5 +262,133 @@
   "shortcutHint": {
     "message": "moves your prompt to the next working AI",
     "description": "Popup footer, after the keys of the shortcut, for example Alt+Shift+S."
+  },
+  "pillLimit": {
+    "message": "$SERVICE$ limit reached",
+    "description": "Pill on a chat page whose usage limit the user has reached, when the page shows no reset time.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "pillLimitResets": {
+    "message": "$SERVICE$ limit reached · resets $TIME$",
+    "description": "Pill on a chat page whose usage limit the user has reached.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      },
+      "time": {
+        "content": "$2",
+        "example": "15:00"
+      }
+    }
+  },
+  "summaryLimit": {
+    "message": "$SERVICE$ limit reached",
+    "description": "Popup summary when the user has reached the usage limit of a pinned AI.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "limitUntil": {
+    "message": "until reset at $TIME$",
+    "description": "Popup summary, under the countdown to the end of the usage limit.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "15:00"
+      }
+    }
+  },
+  "rowLimit": {
+    "message": "Limit",
+    "description": "Popup row of an AI whose usage limit the user has reached, before the time left."
+  },
+  "rowLimitReached": {
+    "message": "Limit reached",
+    "description": "Popup row of an AI whose usage limit the user has reached, when the page showed no reset time."
+  },
+  "warningLeft": {
+    "message": "$COUNT$ left",
+    "description": "Popup row: messages left before the usage limit.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "warningLeftUntil": {
+    "message": "$COUNT$ left until $TIME$",
+    "description": "Popup row: messages left before the usage limit, and when it resets.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "time": {
+        "content": "$2",
+        "example": "15:00"
+      }
+    }
+  },
+  "warningApproaching": {
+    "message": "Approaching limit",
+    "description": "Popup row: the AI's page warned that the usage limit is near."
+  },
+  "warningApproachingUntil": {
+    "message": "Approaching limit · until $TIME$",
+    "description": "Popup row: the AI's page warned about the usage limit, and named a reset time.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "15:00"
+      }
+    }
+  },
+  "durationDays": {
+    "message": "$DAYS$d $HOURS$h",
+    "description": "Time left, in days and hours.",
+    "placeholders": {
+      "days": {
+        "content": "$1",
+        "example": "2"
+      },
+      "hours": {
+        "content": "$2",
+        "example": "3"
+      }
+    }
+  },
+  "durationHours": {
+    "message": "$HOURS$h $MINUTES$m",
+    "description": "Time left, in hours and minutes.",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "1"
+      },
+      "minutes": {
+        "content": "$2",
+        "example": "12"
+      }
+    }
+  },
+  "durationMinutes": {
+    "message": "$MINUTES$m",
+    "description": "Time left, in minutes.",
+    "placeholders": {
+      "minutes": {
+        "content": "$1",
+        "example": "45"
+      }
+    }
   }
 }

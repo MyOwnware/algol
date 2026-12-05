@@ -99,3 +99,36 @@ describe("isOwnMessage for the popup's messages", () => {
     expect(isOwnMessage(message, { id: OWN }, OWN)).toBe(false);
   });
 });
+
+describe("isOwnMessage for page signals", () => {
+  it.each([
+    { type: "pageSignal", signal: { kind: "error" } },
+    { type: "pageSignal", signal: { kind: "limit", resetAt: 1_000 } },
+    { type: "pageSignal", signal: { kind: "warning", resetAt: 1_000, remaining: 0 } },
+    { type: "answered" },
+  ])("accepts %j", (message) => {
+    expect(isOwnMessage(message, { id: OWN }, OWN)).toBe(true);
+  });
+
+  it.each([
+    ["no signal", { type: "pageSignal" }],
+    ["an unknown kind", { type: "pageSignal", signal: { kind: "down" } }],
+    [
+      "a reset time that is not a number",
+      { type: "pageSignal", signal: { kind: "limit", resetAt: "3pm" } },
+    ],
+    [
+      "a reset time that is not finite",
+      { type: "pageSignal", signal: { kind: "limit", resetAt: Infinity } },
+    ],
+    ["a negative count", { type: "pageSignal", signal: { kind: "warning", remaining: -1 } }],
+    [
+      "a count that is not whole",
+      { type: "pageSignal", signal: { kind: "warning", remaining: 1.5 } },
+    ],
+    ["page text", { type: "pageSignal", signal: { kind: "error", text: "Something went wrong" } }],
+    ["a signal that is not an object", { type: "pageSignal", signal: "error" }],
+  ])("rejects %s", (_, message) => {
+    expect(isOwnMessage(message, { id: OWN }, OWN)).toBe(false);
+  });
+});

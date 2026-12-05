@@ -17,10 +17,10 @@
 - Keep your unsent prompt on ChatGPT, Claude and Gemini: after a reload or a crash, Algol offers to put it back.
 - Move your prompt to another AI when the one you are on has problems: a notice above the prompt box offers the next working AI among ChatGPT, Claude and Gemini, and `Alt+Shift+S` does the same at any time. Algol pastes the prompt into a new chat in a new tab; you review it and press send.
 - From the popup, see the prompt of the chat tab you are on and send it to the AI you pick, or copy it.
+- Notice errors and usage limits on ChatGPT, Claude and Gemini as they show on the page. An error marks the service as slow for 10 minutes or until it answers again. A reached limit shows a countdown to its reset in the popup, a notice to switch on that page, and Algol leaves that AI out when it picks where to move a prompt. A warning that a limit is near shows in the popup.
 
 ## Coming next
 
-- Notice errors and usage limits on the chat page, and see when a limit resets.
 - Settings: your own failover order and which AIs you pin.
 - Optional notifications when a pinned AI goes down, recovers or its limit resets.
 

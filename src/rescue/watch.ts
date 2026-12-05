@@ -18,6 +18,7 @@ export function watchDrafts(
   site: Site,
   send: (message: DraftMessage) => Promise<unknown>,
   onBoxInput: () => void,
+  onSent: () => void,
 ): DraftWatcher {
   let unsent: string | undefined;
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -45,6 +46,7 @@ export function watchDrafts(
     unsent = undefined;
     clearTimeout(saveTimer);
     void send({ type: "deleteDraft" });
+    onSent();
   };
 
   return {

@@ -16,16 +16,18 @@ const PROMPT = { service: "claude" as const, text: "line one\nline two" };
 
 describe("promptSection", () => {
   it("is absent when the active tab is not a supported chat page", () => {
-    expect(promptSection(undefined, PINNED, cacheOf({}))).toBeUndefined();
+    expect(promptSection(undefined, PINNED, cacheOf({}), [])).toBeUndefined();
   });
 
   it("is absent when the prompt is empty", () => {
-    expect(promptSection({ service: "claude", text: " \n " }, PINNED, cacheOf({}))).toBeUndefined();
+    expect(
+      promptSection({ service: "claude", text: " \n " }, PINNED, cacheOf({}), []),
+    ).toBeUndefined();
   });
 
   it("offers every candidate in pinned order, the best one first among equals", () => {
     const cache = cacheOf({ claude: "down", chatgpt: "ok", gemini: "ok" });
-    expect(promptSection(PROMPT, PINNED, cache)).toEqual({
+    expect(promptSection(PROMPT, PINNED, cache, [])).toEqual({
       count: 17,
       preview: "line one\nline two",
       targets: [
@@ -37,7 +39,7 @@ describe("promptSection", () => {
 
   it("keeps pinned order when the best target comes later, and marks a slow one", () => {
     const cache = cacheOf({ claude: "down", chatgpt: "degraded", gemini: "ok" });
-    expect(promptSection(PROMPT, PINNED, cache)?.targets).toEqual([
+    expect(promptSection(PROMPT, PINNED, cache, [])?.targets).toEqual([
       { service: "chatgpt", name: "ChatGPT", slow: true, best: false },
       { service: "gemini", name: "Gemini", slow: false, best: true },
     ]);
@@ -45,12 +47,21 @@ describe("promptSection", () => {
 
   it("leaves out AIs that are down", () => {
     const cache = cacheOf({ claude: "ok", chatgpt: "down", gemini: "unknown" });
-    expect(promptSection(PROMPT, PINNED, cache)?.targets.map((t) => t.service)).toEqual(["gemini"]);
+    expect(promptSection(PROMPT, PINNED, cache, [])?.targets.map((t) => t.service)).toEqual([
+      "gemini",
+    ]);
+  });
+
+  it("leaves out AIs whose usage limit the user has reached", () => {
+    const cache = cacheOf({ claude: "ok", chatgpt: "ok", gemini: "ok" });
+    expect(promptSection(PROMPT, PINNED, cache, ["chatgpt"])?.targets).toEqual([
+      { service: "gemini", name: "Gemini", slow: false, best: true },
+    ]);
   });
 
   it("has no target when every other AI is down", () => {
     const cache = cacheOf({ claude: "ok", chatgpt: "down", gemini: "down" });
-    expect(promptSection(PROMPT, PINNED, cache)?.targets).toEqual([]);
+    expect(promptSection(PROMPT, PINNED, cache, [])?.targets).toEqual([]);
   });
 
   it("puts only the start of a long prompt in the preview, and counts all of it", () => {
@@ -58,6 +69,7 @@ describe("promptSection", () => {
       { service: "claude", text: "a".repeat(5_000) },
       PINNED,
       cacheOf({}),
+      [],
     );
     expect(section?.count).toBe(5_000);
     expect(section?.preview).toHaveLength(400);

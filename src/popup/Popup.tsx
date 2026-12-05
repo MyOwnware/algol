@@ -76,6 +76,12 @@ function SummaryCard({ summary, checked }: { summary: Summary; checked?: Text })
         </span>
         {t(summary.title)}
       </p>
+      {summary.kind === "limit" && summary.timer && (
+        <p class="timer">
+          <span class="countdown">{summary.timer}</span>
+          {summary.until && <span class="until">{t(summary.until)}</span>}
+        </p>
+      )}
       {summary.kind === "problem" && summary.incident && <p class="incident">{summary.incident}</p>}
       {summary.kind === "problem" && (
         <a class="status-link" href={summary.link} target="_blank" rel="noreferrer">
@@ -89,9 +95,11 @@ function SummaryCard({ summary, checked }: { summary: Summary; checked?: Text })
   );
 }
 
+// A usage limit looks like a slow service: the amber triangle.
 function summaryStatus(summary: Summary): ServiceStatus {
   if (summary.kind === "ok") return "ok";
   if (summary.kind === "noFeeds") return "none";
+  if (summary.kind === "limit") return "degraded";
   return summary.status;
 }
 
@@ -116,15 +124,41 @@ function ServiceRow({ row }: { row: Row }) {
         <span class="avatar" aria-hidden="true">
           {row.avatar}
         </span>
-        <span class="name">{row.name}</span>
-        <span class={`row-status status-${row.status}`}>
-          <span class="shape" aria-hidden="true">
-            {shapes[row.status]}
-          </span>
-          {t(row.label)}
+        <span class="name">
+          {row.name}
+          {row.warning && <span class="note">{t(row.warning)}</span>}
         </span>
+        {row.limit ? <LimitStatus left={row.limit.left} /> : <RowStatus row={row} />}
       </a>
     </li>
+  );
+}
+
+function RowStatus({ row }: { row: Row }) {
+  return (
+    <span class={`row-status status-${row.status}`}>
+      <span class="shape" aria-hidden="true">
+        {shapes[row.status]}
+      </span>
+      {t(row.label)}
+    </span>
+  );
+}
+
+function LimitStatus({ left }: { left?: Text }) {
+  return (
+    <span class="row-status status-degraded">
+      <span class="shape" aria-hidden="true">
+        {shapes.degraded}
+      </span>
+      {left ? (
+        <>
+          {t({ key: "rowLimit" })} · <span class="countdown">{t(left)}</span>
+        </>
+      ) : (
+        t({ key: "rowLimitReached" })
+      )}
+    </span>
   );
 }
 

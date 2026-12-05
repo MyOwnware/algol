@@ -7,6 +7,7 @@ import { App } from "@/popup/App";
 import { popupModel, type PopupModel } from "@/popup/model";
 import { Popup } from "@/popup/Popup";
 import { PromptCard } from "@/popup/PromptCard";
+import { pageSignalsItem } from "@/signals/store";
 import { statusCacheItem, type StatusCache } from "@/status/cache";
 import { copyText } from "@/ui/edit";
 import { getMessage } from "../helpers/messages";
@@ -219,6 +220,45 @@ describe("App", () => {
       expect(screen.getAllByRole("link")[0]).toBe(
         screen.getByRole("link", { name: "Gemini Working" }),
       );
+    });
+  });
+});
+
+describe("Popup with page signals", () => {
+  const HOUR = 60 * MINUTE;
+
+  it("shows the limit's countdown, its reset time, and a warning on its row", () => {
+    const now = Date.now();
+    const signals = {
+      claude: { limit: { seenAt: now, resetAt: now + HOUR } },
+      gemini: { warning: { seenAt: now, remaining: 5 } },
+    };
+    renderPopup(popupModel(cacheOf("ok"), DEFAULT_SETTINGS, now, true, signals));
+    expect(screen.getByText("Claude limit reached")).toBeTruthy();
+    expect(screen.getByText("1:00:00")).toBeTruthy();
+    expect(screen.getByText(/^until reset at /)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Claude Limit · 1h 0m" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Gemini\s*5 left\s*Working$/ })).toBeTruthy();
+  });
+
+  it("says Limit reached when the page named no reset time", () => {
+    const signals = { claude: { limit: { seenAt: Date.now() } } };
+    renderPopup(popupModel(cacheOf("ok"), DEFAULT_SETTINGS, Date.now(), true, signals));
+    expect(screen.getByRole("link", { name: "Claude Limit reached" })).toBeTruthy();
+    expect(screen.queryByText(/until reset at/)).toBeNull();
+  });
+
+  it("counts down every second, and follows new signals", async () => {
+    await statusCacheItem.setValue(cacheOf("ok"));
+    await pageSignalsItem.setValue({
+      claude: { limit: { seenAt: Date.now(), resetAt: Date.now() + HOUR } },
+    });
+    render(<App requestRefresh={() => Promise.resolve()} />);
+    expect(await screen.findByText("1:00:00")).toBeTruthy();
+    expect(await screen.findByText("0:59:59", {}, { timeout: 2_500 })).toBeTruthy();
+    await pageSignalsItem.setValue({});
+    await waitFor(() => {
+      expect(screen.getByText("All pinned AIs are working")).toBeTruthy();
     });
   });
 });

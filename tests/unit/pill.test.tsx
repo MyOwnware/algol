@@ -5,6 +5,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { settingsItem } from "@/core/settings";
 import { chatgpt } from "@/sites/chatgpt";
 import { claude } from "@/sites/claude";
+import { pageSignalsItem } from "@/signals/store";
 import { statusCacheItem, type StatusCache } from "@/status/cache";
 import { showPill } from "@/switch/mount";
 import { Pill } from "@/switch/Pill";
@@ -39,12 +40,31 @@ describe("Pill", () => {
   it("says the AI has problems and offers the target", () => {
     const onSwitch = vi.fn();
     const onHide = vi.fn();
-    render(<Pill status="down" target={chatgpt} onSwitch={onSwitch} onHide={onHide} />);
+    render(
+      <Pill problem="down" source="claude" target={chatgpt} onSwitch={onSwitch} onHide={onHide} />,
+    );
     expect(screen.getByRole("region", { name: "This AI is having problems" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Switch to ChatGPT" }));
     fireEvent.click(screen.getByRole("button", { name: "Hide" }));
     expect(onSwitch).toHaveBeenCalledOnce();
     expect(onHide).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["15:00", "Claude limit reached · resets 15:00"],
+    [undefined, "Claude limit reached"],
+  ])("says the user's limit is reached, with its reset time %s", (resets, text) => {
+    render(
+      <Pill
+        problem="limit"
+        source="claude"
+        resets={resets}
+        target={chatgpt}
+        onSwitch={vi.fn()}
+        onHide={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("region", { name: text }).textContent).toContain(text);
   });
 });
 
@@ -53,7 +73,8 @@ describe("showPill", () => {
     const parent = document.createElement("div");
     document.body.append(parent);
     const close = showPill(parent, {
-      status: "down",
+      problem: "down",
+      source: "claude",
       target: chatgpt,
       onSwitch: vi.fn(),
       onHide: vi.fn(),
@@ -124,6 +145,39 @@ describe("watchPill", () => {
     await vi.waitFor(() => {
       expect(pillButton("Switch to ChatGPT")).toBeTruthy();
     });
+    stop();
+  });
+
+  it("shows the pill after an error on the site's page, and when the user's limit is reached", async () => {
+    await statusCacheItem.setValue(cacheWith("ok"));
+    const stop = watchPill(claude, document.body, vi.fn());
+    await pageSignalsItem.setValue({ claude: { error: { seenAt: Date.now() } } });
+    await vi.waitFor(() => {
+      expect(pillHost()?.shadowRoot?.textContent).toContain("This AI is having problems");
+    });
+    await pageSignalsItem.setValue({ claude: { limit: { seenAt: Date.now() } } });
+    await vi.waitFor(() => {
+      expect(pillHost()?.shadowRoot?.textContent).toContain("Claude limit reached");
+    });
+    await pageSignalsItem.setValue({});
+    await vi.waitFor(() => {
+      expect(pillHost()).toBeNull();
+    });
+    stop();
+  });
+
+  it("names the reset time and never switches to an AI at its limit", async () => {
+    await statusCacheItem.setValue(cacheWith("ok"));
+    const resetAt = Date.now() + 3_600_000;
+    await pageSignalsItem.setValue({
+      claude: { limit: { seenAt: Date.now(), resetAt } },
+      chatgpt: { limit: { seenAt: Date.now() } },
+    });
+    const stop = watchPill(claude, document.body, vi.fn());
+    await vi.waitFor(() => {
+      expect(pillButton("Switch to Gemini")).toBeTruthy();
+    });
+    expect(pillHost()?.shadowRoot?.textContent).toContain("Claude limit reached · resets ");
     stop();
   });
 });

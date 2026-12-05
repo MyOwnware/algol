@@ -6,6 +6,7 @@ import type { DraftMessage } from "@/rescue/answer";
 import { findPromptBox, readBox } from "@/rescue/page";
 import { offerRestore } from "@/rescue/restore";
 import { inOrder, watchDrafts } from "@/rescue/watch";
+import { watchSignals } from "@/signals/watch";
 import { siteForUrl, siteMatches } from "@/sites/site";
 import { deliverTransfer } from "@/switch/deliver";
 import { watchPill } from "@/switch/watch";
@@ -23,11 +24,23 @@ export default defineContentScript({
       if (!ctx.isInvalid) await sendMessage(message);
     });
 
+    const signals = watchSignals(
+      site,
+      (message) => {
+        if (!ctx.isInvalid) void sendMessage(message);
+      },
+      Date.now,
+    );
     // Typing a new prompt answers any notice: the typing becomes the draft.
     const toast: { close?: () => void } = {};
-    const watcher = watchDrafts(site, send, () => {
-      toast.close?.();
-    });
+    const watcher = watchDrafts(
+      site,
+      send,
+      () => {
+        toast.close?.();
+      },
+      signals.expectAnswer,
+    );
     // Listening on the document survives the sites replacing the prompt box.
     ctx.addEventListener(document, "input", watcher.onInput, { capture: true });
     const dock = createDock(site);
@@ -53,6 +66,7 @@ export default defineContentScript({
     browser.runtime.onMessage.addListener(onMessage);
     ctx.onInvalidated(() => {
       observer.disconnect();
+      signals.stop();
       stopPill();
       dock.stop();
       browser.runtime.onMessage.removeListener(onMessage);
