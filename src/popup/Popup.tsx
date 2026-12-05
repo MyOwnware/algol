@@ -1,6 +1,7 @@
 import { t, type Text } from "@/core/i18n";
 import type { ServiceStatus } from "@/core/status";
 import type { PopupModel, Row, Summary } from "./model";
+import { PromptCard, type PromptCardProps } from "./PromptCard";
 
 const shapes: Record<ServiceStatus, string> = {
   ok: "●",
@@ -15,9 +16,12 @@ interface PopupProps {
   refreshing: boolean;
   refreshFailed: boolean;
   onRefresh: () => void;
+  prompt?: PromptCardProps;
+  shortcut?: string[];
 }
 
-export function Popup({ model, refreshing, refreshFailed, onRefresh }: PopupProps) {
+export function Popup(props: PopupProps) {
+  const { model, refreshing, refreshFailed, onRefresh, prompt, shortcut } = props;
   return (
     <main class="popup">
       <Header refreshing={refreshing} onRefresh={onRefresh} />
@@ -28,8 +32,10 @@ export function Popup({ model, refreshing, refreshFailed, onRefresh }: PopupProp
           {t({ key: "refreshFailed" })}
         </p>
       )}
+      {prompt && <PromptCard {...prompt} />}
       <ServiceList heading={{ key: "sectionPinned" }} rows={model.pinned} />
       <ServiceList heading={{ key: "sectionOthers" }} rows={model.others} />
+      {shortcut && <Footer keys={shortcut} />}
     </main>
   );
 }
@@ -119,5 +125,19 @@ function ServiceRow({ row }: { row: Row }) {
         </span>
       </a>
     </li>
+  );
+}
+
+function Footer({ keys }: { keys: string[] }) {
+  return (
+    <footer class="footer">
+      {keys.map((key, i) => (
+        <span key={key}>
+          {i > 0 && " + "}
+          <kbd>{key}</kbd>
+        </span>
+      ))}{" "}
+      {t({ key: "shortcutHint" })}
+    </footer>
   );
 }

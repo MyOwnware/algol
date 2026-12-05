@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ServiceId } from "@/core/services";
 import type { Status } from "@/core/status";
 import type { StatusCache } from "@/status/cache";
-import { chooseTarget, pillTarget, stillHidden } from "@/switch/target";
+import { chooseTarget, pillTarget, stillHidden, switchCandidates } from "@/switch/target";
 
 function cacheOf(statuses: Partial<Record<ServiceId, Status>>): StatusCache {
   return Object.fromEntries(
@@ -90,5 +90,19 @@ describe("stillHidden", () => {
   it("ends hiding once the status changes, even if it changes back later", () => {
     expect(stillHidden("down", "ok")).toBeUndefined();
     expect(stillHidden(undefined, "down")).toBeUndefined();
+  });
+});
+
+describe("switchCandidates", () => {
+  it("lists the pinned AIs Algol can paste into, in order, except the source and those down", () => {
+    const cache = cacheOf({ claude: "ok", chatgpt: "down", gemini: "degraded", perplexity: "ok" });
+    const pinned: ServiceId[] = ["perplexity", "gemini", "claude", "chatgpt"];
+    expect(switchCandidates("claude", pinned, cache).map((site) => site.service)).toEqual([
+      "gemini",
+    ]);
+    expect(switchCandidates("chatgpt", pinned, cache).map((site) => site.service)).toEqual([
+      "gemini",
+      "claude",
+    ]);
   });
 });

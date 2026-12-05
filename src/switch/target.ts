@@ -3,21 +3,32 @@ import type { Status } from "@/core/status";
 import { sites, type Site } from "@/sites/site";
 import type { StatusCache } from "@/status/cache";
 
-// The pinned AIs in the user's order that Algol can paste into, other than the source:
-// the first one that works, else the first one that is not down.
+function statusOf(site: Site, cache: StatusCache): Status {
+  return cache[site.service]?.status ?? "unknown";
+}
+
+// The pinned AIs in the user's order that Algol can paste into, other than the source
+// and those that are down.
+export function switchCandidates(
+  source: ServiceId,
+  pinned: readonly ServiceId[],
+  cache: StatusCache,
+): Site[] {
+  return pinned.flatMap((id) =>
+    id === source
+      ? []
+      : sites.filter((site) => site.service === id && statusOf(site, cache) !== "down"),
+  );
+}
+
+// The first candidate that works, else the first one.
 export function chooseTarget(
   source: ServiceId,
   pinned: readonly ServiceId[],
   cache: StatusCache,
 ): Site | undefined {
-  const candidates = pinned.flatMap((id) =>
-    id === source ? [] : sites.filter((site) => site.service === id),
-  );
-  const statusOf = (site: Site): Status => cache[site.service]?.status ?? "unknown";
-  return (
-    candidates.find((site) => statusOf(site) === "ok") ??
-    candidates.find((site) => statusOf(site) !== "down")
-  );
+  const candidates = switchCandidates(source, pinned, cache);
+  return candidates.find((site) => statusOf(site, cache) === "ok") ?? candidates[0];
 }
 
 export function hasProblem(status: Status | undefined): status is "degraded" | "down" {

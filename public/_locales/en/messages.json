@@ -219,7 +219,7 @@
   },
   "copyPrompt": {
     "message": "Copy prompt",
-    "description": "Button that copies the moved prompt to the clipboard."
+    "description": "Button that copies the prompt to the clipboard, in the popup and in the notice shown when pasting fails."
   },
   "nothingToMove": {
     "message": "Nothing to move: the prompt box is empty",
@@ -228,5 +228,39 @@
   "noTarget": {
     "message": "No other AI is working right now",
     "description": "Notice when switching but no pinned AI is working."
+  },
+  "promptHeading": {
+    "message": "Your unsent prompt",
+    "description": "Popup: heading of the section with the current tab's prompt."
+  },
+  "promptCount": {
+    "message": "$COUNT$ characters",
+    "description": "Popup: length of the prompt.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "412"
+      }
+    }
+  },
+  "sendTo": {
+    "message": "Send to",
+    "description": "Popup: label before the buttons that move the prompt to another AI."
+  },
+  "copied": {
+    "message": "Copied",
+    "description": "Popup: shown for 2 seconds after the prompt is copied."
+  },
+  "notSent": {
+    "message": "Pasted into the box, not sent. You check it first.",
+    "description": "Popup: what moving the prompt does."
+  },
+  "noWorkingTarget": {
+    "message": "No working AI to move to right now.",
+    "description": "Popup: no other AI can take the prompt."
+  },
+  "shortcutHint": {
+    "message": "moves your prompt to the next working AI",
+    "description": "Popup footer, after the keys of the shortcut, for example Alt+Shift+S."
   }
 }

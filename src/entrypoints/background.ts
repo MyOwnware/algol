@@ -6,7 +6,13 @@ import { answerDraft } from "@/rescue/answer";
 import { deleteTabDrafts } from "@/rescue/store";
 import type { Badge } from "@/status/badge";
 import { refreshStatus } from "@/status/refresh";
-import { answerSwitch, switchPrompt, tabForCommand, type SwitchActions } from "@/switch/switch";
+import {
+  answerPopup,
+  answerSwitch,
+  switchPrompt,
+  tabForCommand,
+  type SwitchActions,
+} from "@/switch/switch";
 import { deleteTransfer, transferAlarm, transferAlarmTab } from "@/switch/transfer";
 
 const ALARM = "status-poll";
@@ -24,6 +30,11 @@ export default defineBackground({
         });
       } else if (message.type === "switch" || message.type === "claimTransfer") {
         void answerSwitch(message, sender, switchActions, Date.now()).then(sendResponse);
+      } else if (message.type === "readTab" || message.type === "switchTab") {
+        const extensionUrl = browser.runtime.getURL("/");
+        void answerPopup(message, sender, extensionUrl, switchActions, Date.now()).then(
+          sendResponse,
+        );
       } else {
         void answerDraft(message, sender, Date.now()).then(sendResponse);
       }

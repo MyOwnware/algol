@@ -1,13 +1,17 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { DEFAULT_SETTINGS, settingsItem } from "@/core/settings";
 import { App } from "@/popup/App";
 import { popupModel, type PopupModel } from "@/popup/model";
 import { Popup } from "@/popup/Popup";
+import { PromptCard } from "@/popup/PromptCard";
 import { statusCacheItem, type StatusCache } from "@/status/cache";
+import { copyText } from "@/ui/edit";
 import { getMessage } from "../helpers/messages";
+
+vi.mock("@/ui/edit", () => ({ insertText: vi.fn(), copyText: vi.fn() }));
 
 const MINUTE = 60_000;
 
@@ -27,12 +31,28 @@ function renderPopup(model: PopupModel, refreshing = false, onRefresh = vi.fn())
   return onRefresh;
 }
 
+const CLAUDE_TAB = {
+  id: 3,
+  index: 4,
+  active: true,
+  highlighted: true,
+  pinned: false,
+  incognito: false,
+  windowId: 1,
+};
+
 beforeEach(() => {
   fakeBrowser.reset();
   vi.spyOn(fakeBrowser.i18n, "getMessage").mockImplementation(getMessage);
+  // The fake browser types these from their callback overloads, which return nothing.
+  vi.spyOn(fakeBrowser.tabs, "query").mockResolvedValue([] as never);
+  vi.spyOn(fakeBrowser.commands, "getAll").mockResolvedValue([] as never);
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("Popup", () => {
   it("shows that all pinned AIs work and when they were checked", () => {
@@ -200,5 +220,172 @@ describe("App", () => {
         screen.getByRole("link", { name: "Gemini Working" }),
       );
     });
+  });
+});
+
+const SECTION = {
+  count: 17,
+  preview: "line one\nline two",
+  targets: [
+    { service: "chatgpt" as const, name: "ChatGPT", slow: false, best: true },
+    { service: "gemini" as const, name: "Gemini", slow: true, best: false },
+  ],
+};
+
+describe("PromptCard", () => {
+  it("shows the prompt's length, its preview as text, and the targets", () => {
+    const onSend = vi.fn();
+    render(<PromptCard section={SECTION} onSend={onSend} onCopy={vi.fn()} />);
+    expect(screen.getByRole("region", { name: "Your unsent prompt" })).toBeTruthy();
+    expect(screen.getByText("17 characters")).toBeTruthy();
+    expect(screen.getByText(/line one\s+line two/)).toBeTruthy();
+    expect(screen.getByText("Send to")).toBeTruthy();
+    expect(screen.getByText("Pasted into the box, not sent. You check it first.")).toBeTruthy();
+    const best = screen.getByRole("button", { name: "ChatGPT" });
+    expect(best.className).toBe("target best");
+    fireEvent.click(screen.getByRole("button", { name: "Gemini · Slow" }));
+    expect(onSend).toHaveBeenCalledWith("gemini");
+  });
+
+  it("renders markup in the prompt as plain text", () => {
+    render(
+      <PromptCard
+        section={{ ...SECTION, preview: "<b>bold</b>" }}
+        onSend={vi.fn()}
+        onCopy={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("<b>bold</b>")).toBeTruthy();
+  });
+
+  it("says when no AI can take the prompt and offers only Copy", () => {
+    render(<PromptCard section={{ ...SECTION, targets: [] }} onSend={vi.fn()} onCopy={vi.fn()} />);
+    expect(screen.getByText("No working AI to move to right now.")).toBeTruthy();
+    expect(screen.queryByText("Send to")).toBeNull();
+    expect(screen.queryByText(/not sent/)).toBeNull();
+    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Copy prompt",
+    ]);
+  });
+
+  it("copies the prompt and says so for 2 seconds", async () => {
+    vi.useFakeTimers();
+    const onCopy = vi.fn();
+    render(<PromptCard section={SECTION} onSend={vi.fn()} onCopy={onCopy} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy prompt" }));
+    expect(onCopy).toHaveBeenCalledOnce();
+    expect(screen.getByRole("status").textContent).toBe("Copied");
+    await act(() => {
+      vi.advanceTimersByTime(1_999);
+    });
+    expect(screen.queryByText("Copied")).not.toBeNull();
+    await act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.queryByText("Copied")).toBeNull();
+    vi.useRealTimers();
+  });
+});
+
+describe("App with a chat tab", () => {
+  function answerWith(prompt: unknown) {
+    const sent: unknown[] = [];
+    const reply = (message: { type: string }) => {
+      sent.push(message);
+      return Promise.resolve(message.type === "readTab" ? prompt : undefined);
+    };
+    vi.spyOn(fakeBrowser.runtime, "sendMessage").mockImplementation(reply as never);
+    return sent;
+  }
+
+  beforeEach(async () => {
+    vi.mocked(fakeBrowser.tabs.query).mockResolvedValue([CLAUDE_TAB] as never);
+    await statusCacheItem.setValue(cacheOf("down"));
+  });
+
+  it("shows the active tab's prompt and moves it to the chosen AI, then closes", async () => {
+    const sent = answerWith({ service: "claude", text: "line one\nline two" });
+    const close = vi.spyOn(window, "close").mockImplementation(() => undefined);
+    render(<App requestRefresh={() => Promise.resolve()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Gemini" }));
+    await waitFor(() => {
+      expect(close).toHaveBeenCalledOnce();
+    });
+    expect(fakeBrowser.tabs.query).toHaveBeenCalledWith({ active: true, currentWindow: true });
+    expect(sent).toEqual([
+      { type: "readTab", tabId: 3 },
+      { type: "switchTab", tabId: 3, index: 4, target: "gemini" },
+    ]);
+  });
+
+  it("copies the whole prompt", async () => {
+    answerWith({ service: "claude", text: "line one\nline two" });
+    render(<App requestRefresh={() => Promise.resolve()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Copy prompt" }));
+    expect(copyText).toHaveBeenCalledWith("line one\nline two");
+  });
+
+  it.each([
+    ["the tab is not a supported chat page", undefined],
+    ["the prompt is empty", { service: "claude", text: "" }],
+  ])("has no prompt section when %s", async (_, prompt) => {
+    const sent = answerWith(prompt);
+    render(<App requestRefresh={() => Promise.resolve()} />);
+    await screen.findByText("Claude is down");
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(screen.queryByRole("region", { name: "Your unsent prompt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Copy prompt" })).toBeNull();
+  });
+
+  it("has no prompt section when the background does not answer", async () => {
+    vi.spyOn(fakeBrowser.runtime, "sendMessage").mockRejectedValue(
+      new Error("Could not establish connection. Receiving end does not exist."),
+    );
+    render(<App requestRefresh={() => Promise.resolve()} />);
+    await screen.findByText("Claude is down");
+    await act(() => Promise.resolve());
+    expect(screen.queryByRole("region", { name: "Your unsent prompt" })).toBeNull();
+  });
+
+  it("asks nothing when the window has no active tab with an id", async () => {
+    vi.mocked(fakeBrowser.tabs.query).mockResolvedValue([
+      { ...CLAUDE_TAB, id: undefined },
+    ] as never);
+    const sent = answerWith(undefined);
+    render(<App requestRefresh={() => Promise.resolve()} />);
+    await screen.findByText("Claude is down");
+    expect(sent).toEqual([]);
+  });
+});
+
+describe("footer", () => {
+  it("shows the real switch shortcut", async () => {
+    vi.mocked(fakeBrowser.commands.getAll).mockResolvedValue([
+      { name: "switch-prompt", shortcut: "Ctrl+Shift+Y" },
+    ] as never);
+    render(<App requestRefresh={() => Promise.resolve()} />);
+    const footer = await screen.findByRole("contentinfo");
+    expect(footer.textContent).toBe("Ctrl + Shift + Y moves your prompt to the next working AI");
+    expect([...footer.querySelectorAll("kbd")].map((k) => k.textContent)).toEqual([
+      "Ctrl",
+      "Shift",
+      "Y",
+    ]);
+  });
+
+  it("is hidden when the user removed the shortcut", async () => {
+    vi.mocked(fakeBrowser.commands.getAll).mockResolvedValue([
+      { name: "switch-prompt", shortcut: "" },
+    ] as never);
+    render(<App requestRefresh={() => Promise.resolve()} />);
+    await screen.findByRole("button", { name: "Refresh now" });
+    await waitFor(() => {
+      expect(fakeBrowser.commands.getAll).toHaveBeenCalled();
+    });
+    // Let the resolved shortcut reach the screen before checking that nothing shows.
+    await act(() => Promise.resolve());
+    expect(screen.queryByRole("contentinfo")).toBeNull();
   });
 });
