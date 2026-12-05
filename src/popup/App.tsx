@@ -32,6 +32,7 @@ export function App({ requestRefresh = () => sendMessage({ type: "refresh" }) }:
   const [refreshFailed, setRefreshFailed] = useState(false);
   const [source, setSource] = useState<Source>();
   const [shortcut, setShortcut] = useState<string[]>();
+  const [, setTick] = useState(0);
 
   // The cached status stays on screen; the line tells the user it may be old.
   async function refresh() {
@@ -71,9 +72,21 @@ export function App({ requestRefresh = () => sendMessage({ type: "refresh" }) }:
     };
   }, []);
 
+  // The countdown to the end of a usage limit moves every second.
+  const counting = stored !== undefined && limitedServices(stored.signals, Date.now()).length > 0;
+  useEffect(() => {
+    if (!counting) return;
+    const timer = setInterval(() => {
+      setTick((tick) => tick + 1);
+    }, 1000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [counting]);
+
   if (stored === undefined) return null;
-  const model = popupModel(stored.cache, stored.settings, Date.now(), navigator.onLine);
   const now = Date.now();
+  const model = popupModel(stored.cache, stored.settings, now, navigator.onLine, stored.signals);
   const section =
     source &&
     promptSection(

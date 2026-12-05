@@ -168,3 +168,64 @@ describe("popupModel freshness", () => {
     expect(popupModel(allOk, settings, NOW, true).offline).toBe(false);
   });
 });
+
+describe("popupModel with page signals", () => {
+  const HOUR = 60 * MINUTE;
+
+  it("shows an AI whose page showed an error as slow", () => {
+    const signals = { claude: { error: { seenAt: NOW } } };
+    const model = popupModel(allOk, settings, NOW, true, signals);
+    expect(model.pinned[0]).toMatchObject({ status: "degraded", label: { key: "statusDegraded" } });
+    expect(model.summary).toMatchObject({
+      title: { key: "summarySlow", substitutions: ["Claude"] },
+    });
+  });
+
+  it("shows the user's limit with a countdown on the row and in the summary", () => {
+    const signals = {
+      chatgpt: { limit: { seenAt: NOW, resetAt: NOW + HOUR + 12 * MINUTE + 4_000 } },
+    };
+    const model = popupModel(allOk, settings, NOW, true, signals);
+    expect(model.pinned[1]).toMatchObject({
+      status: "ok",
+      limit: { left: { key: "durationHours", substitutions: ["1", "13"] } },
+    });
+    expect(model.summary).toMatchObject({
+      kind: "limit",
+      title: { key: "summaryLimit", substitutions: ["ChatGPT"] },
+      timer: "1:12:04",
+      until: { key: "limitUntil" },
+    });
+  });
+
+  it("shows a limit without a reset time without a countdown", () => {
+    const signals = { gemini: { limit: { seenAt: NOW } } };
+    const model = popupModel(allOk, settings, NOW, true, signals);
+    expect(model.pinned[2]?.limit).toEqual({});
+    expect(model.summary).toEqual({
+      kind: "limit",
+      title: { key: "summaryLimit", substitutions: ["Gemini"] },
+    });
+  });
+
+  it("puts an outage before a limit, and a limit before a slow AI", () => {
+    const signals = { claude: { limit: { seenAt: NOW } } };
+    const down = { ...allOk, ...cacheOf({ gemini: "down" }) };
+    const slow = { ...allOk, ...cacheOf({ gemini: "degraded" }) };
+    expect(popupModel(down, settings, NOW, true, signals).summary.kind).toBe("problem");
+    expect(popupModel(slow, settings, NOW, true, signals).summary.kind).toBe("limit");
+  });
+
+  it.each([
+    [{ remaining: 5, resetAt: NOW + HOUR }, "warningLeftUntil"],
+    [{ remaining: 5 }, "warningLeft"],
+    [{ resetAt: NOW + HOUR }, "warningApproachingUntil"],
+    [{}, "warningApproaching"],
+  ])("notes a warning %j on the row only", (fields, key) => {
+    const signals = { claude: { warning: { seenAt: NOW, ...fields } } };
+    const model = popupModel(allOk, settings, NOW, true, signals);
+    expect(model.pinned[0]?.warning?.key).toBe(key);
+    expect(model.pinned[0]?.status).toBe("ok");
+    expect(model.summary.kind).toBe("ok");
+  });
+});
