@@ -10,7 +10,8 @@ export interface ToastActions {
 
 // A shadow root keeps the page's styles out of the toast and ours out of the page.
 // Nothing here assigns innerHTML, which pages with Trusted Types (Gemini) would refuse.
-export function showRestoreToast(draft: Draft, now: number, actions: ToastActions): void {
+// Returns a function that closes the toast without running either action.
+export function showRestoreToast(draft: Draft, now: number, actions: ToastActions): () => void {
   const host = document.createElement("algol-restore");
   const shadow = host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
@@ -19,18 +20,22 @@ export function showRestoreToast(draft: Draft, now: number, actions: ToastAction
   shadow.append(style, root);
   document.body.append(host);
 
-  const close = (action: () => void) => () => {
+  const close = () => {
     render(null, root);
     host.remove();
+  };
+  const closeThen = (action: () => void) => () => {
+    close();
     action();
   };
   render(
     <RestoreToast
       draft={draft}
       now={now}
-      onRestore={close(actions.onRestore)}
-      onDismiss={close(actions.onDismiss)}
+      onRestore={closeThen(actions.onRestore)}
+      onDismiss={closeThen(actions.onDismiss)}
     />,
     root,
   );
+  return close;
 }

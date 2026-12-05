@@ -18,7 +18,7 @@ describe("answerDraft", () => {
   it("saves a draft per service and tab, in session storage only", async () => {
     await answerDraft({ type: "saveDraft", text: "hello" }, CHATGPT, 1000);
     expect(await session()).toEqual({
-      "draft:chatgpt:7": { text: "hello", savedAt: 1000, dismissed: false },
+      "draft:chatgpt:7": { text: "hello", savedAt: 1000 },
     });
     expect(await fakeBrowser.storage.local.get(null)).toEqual({});
   });
@@ -37,32 +37,6 @@ describe("answerDraft", () => {
     expect(await answerDraft({ type: "getDraft" }, CLAUDE, 2000)).toBeUndefined();
     const otherTab = { ...CHATGPT, tab: { id: 8 } };
     expect(await answerDraft({ type: "getDraft" }, otherTab, 2000)).toBeUndefined();
-  });
-
-  it("marks a dismissed draft, and a new save offers it again", async () => {
-    await answerDraft({ type: "saveDraft", text: "hello" }, CHATGPT, 1000);
-    await answerDraft({ type: "dismissDraft" }, CHATGPT, 2000);
-    expect(await answerDraft({ type: "getDraft" }, CHATGPT, 2000)).toMatchObject({
-      dismissed: true,
-    });
-    await answerDraft({ type: "saveDraft", text: "hello again" }, CHATGPT, 3000);
-    expect(await answerDraft({ type: "getDraft" }, CHATGPT, 3000)).toMatchObject({
-      dismissed: false,
-    });
-  });
-
-  it("keeps a draft dismissed when the same text is saved again, as when a site puts it back", async () => {
-    await answerDraft({ type: "saveDraft", text: "line one\nline two" }, CHATGPT, 1000);
-    await answerDraft({ type: "dismissDraft" }, CHATGPT, 2000);
-    await answerDraft({ type: "saveDraft", text: "line one\n\nline two " }, CHATGPT, 3000);
-    expect(await answerDraft({ type: "getDraft" }, CHATGPT, 3000)).toMatchObject({
-      dismissed: true,
-    });
-  });
-
-  it("does nothing when there is no draft to dismiss", async () => {
-    await answerDraft({ type: "dismissDraft" }, CHATGPT, 2000);
-    expect(await session()).toEqual({});
   });
 
   it("deletes the draft of a sent prompt", async () => {

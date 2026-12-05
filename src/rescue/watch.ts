@@ -17,6 +17,7 @@ export interface DraftWatcher {
 export function watchDrafts(
   site: Site,
   send: (message: DraftMessage) => Promise<unknown>,
+  onBoxInput: () => void,
 ): DraftWatcher {
   let unsent: string | undefined;
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -49,6 +50,7 @@ export function watchDrafts(
   return {
     onInput(event) {
       if (!isPromptBox(site, event.target)) return;
+      onBoxInput();
       const text = readBox(event.target);
       if (isBlank(text)) return;
       unsent = capDraft(text);
@@ -66,8 +68,8 @@ export function watchDrafts(
   };
 }
 
-// The background reads a draft before it writes it, so the messages of one page must
-// not overlap: a delete could otherwise finish before the save that came first.
+// The messages of one page must not overlap, so a delete never finishes before the save
+// that came first.
 export function inOrder<T>(send: (message: T) => Promise<unknown>): (message: T) => Promise<void> {
   let last: Promise<unknown> = Promise.resolve();
   return (message) => {

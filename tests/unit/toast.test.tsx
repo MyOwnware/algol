@@ -3,11 +3,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import type { Draft } from "@/rescue/draft";
-import { RestoreToast, TOAST_TIMEOUT } from "@/rescue/RestoreToast";
+import { RestoreToast } from "@/rescue/RestoreToast";
 import { showRestoreToast } from "@/rescue/toast";
 import { getMessage } from "../helpers/messages";
 
-const draft: Draft = { text: "x".repeat(1243), savedAt: 0, dismissed: false };
+const draft: Draft = { text: "x".repeat(1243), savedAt: 0 };
 
 function renderToast() {
   const onRestore = vi.fn();
@@ -44,36 +44,23 @@ describe("RestoreToast", () => {
     expect(onDismiss).toHaveBeenCalledOnce();
   });
 
-  it("dismisses itself after 8 seconds", () => {
-    const { onDismiss } = renderToast();
-    vi.advanceTimersByTime(TOAST_TIMEOUT - 1);
+  it("stays until the user answers", () => {
+    const { onRestore, onDismiss } = renderToast();
+    vi.advanceTimersByTime(60_000);
+    expect(screen.getByRole("region")).toBeTruthy();
+    expect(onRestore).not.toHaveBeenCalled();
     expect(onDismiss).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
-    expect(onDismiss).toHaveBeenCalledOnce();
-  });
-
-  it.each([
-    ["the pointer", "mouseEnter", "mouseLeave"],
-    ["the focus", "focusIn", "focusOut"],
-  ] as const)("waits while %s is on it", (_, enter, leave) => {
-    const { onDismiss, toast } = renderToast();
-    fireEvent[enter](toast);
-    vi.advanceTimersByTime(TOAST_TIMEOUT * 2);
-    expect(onDismiss).not.toHaveBeenCalled();
-    fireEvent[leave](toast);
-    vi.advanceTimersByTime(TOAST_TIMEOUT);
-    expect(onDismiss).toHaveBeenCalledOnce();
   });
 });
 
 describe("showRestoreToast", () => {
   function show() {
     const actions = { onRestore: vi.fn(), onDismiss: vi.fn() };
-    showRestoreToast(draft, 0, actions);
+    const close = showRestoreToast(draft, 0, actions);
     const host = document.querySelector("algol-restore");
     const button = (name: string) =>
       [...(host?.shadowRoot?.querySelectorAll("button") ?? [])].find((b) => b.textContent === name);
-    return { actions, host, button };
+    return { actions, host, button, close };
   }
 
   it("shows the toast with its styles inside a shadow root", () => {
@@ -90,5 +77,13 @@ describe("showRestoreToast", () => {
     button(name)?.click();
     expect(document.querySelector("algol-restore")).toBeNull();
     expect(actions[action]).toHaveBeenCalledOnce();
+  });
+
+  it("closes without running either action when the user starts typing", () => {
+    const { actions, close } = show();
+    close();
+    expect(document.querySelector("algol-restore")).toBeNull();
+    expect(actions.onRestore).not.toHaveBeenCalled();
+    expect(actions.onDismiss).not.toHaveBeenCalled();
   });
 });

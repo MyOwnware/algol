@@ -10,6 +10,5 @@ export const chatgpt: Site = {
     'textarea[name="prompt"]',
   ],
   userMessage: ['[data-user-message-bubble="true"]', '[data-markdown-text-tone="user-message"]'],
-  // UNVERIFIED: assumed page structure, not yet seen on the signed-in site.
   conversation: ["main"],
 };

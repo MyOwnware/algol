@@ -9,6 +9,6 @@ export const claude: Site = {
     '[data-cds="ChatComposerEditor"] [contenteditable="true"][role="textbox"]',
   ],
   userMessage: ['[data-testid="user-message"]'],
-  // UNVERIFIED: assumed page structure, not yet seen on the signed-in site.
-  conversation: ["main"],
+  // Claude's <main> does not hold the conversation, so the whole page is searched.
+  conversation: [],
 };

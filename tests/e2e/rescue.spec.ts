@@ -83,13 +83,9 @@ async function typeDraft({ page, box }: Opened, lines: string[]): Promise<void> 
 // Drafts without the tab id, which changes from run to run.
 async function drafts(worker: Worker) {
   const stored = await worker.evaluate(() =>
-    chrome.storage.session.get<Record<string, { text: string; dismissed: boolean }>>(null),
+    chrome.storage.session.get<Record<string, { text: string }>>(null),
   );
-  return Object.entries(stored).map(([key, { text, dismissed }]) => ({
-    key: key.replace(/:\d+$/, ""),
-    text,
-    dismissed,
-  }));
+  return Object.entries(stored).map(([key, { text }]) => ({ key: key.replace(/:\d+$/, ""), text }));
 }
 
 function toast(page: Page): Locator {
@@ -150,9 +146,7 @@ for (const site of SITES) {
     const key = `draft:${service}`;
 
     await typeDraft(opened, ["line one", "line two"]);
-    await expect
-      .poll(() => drafts(launched.worker))
-      .toEqual([{ key, text: DRAFT, dismissed: false }]);
+    await expect.poll(() => drafts(launched.worker)).toEqual([{ key, text: DRAFT }]);
 
     await page.reload();
     await expect(toast(page)).toBeVisible();
@@ -179,26 +173,19 @@ for (const site of SITES) {
 
 const claude = SITES.find((site) => site.name === "Claude") as SiteCase;
 
-test("a dismissed draft is not offered again until the user types a new one", async () => {
+test("typing while the toast is shown closes it and keeps the typing as the draft", async () => {
   const opened = await open(claude);
   const { launched, page } = opened;
   await typeDraft(opened, ["line one"]);
   await expect.poll(async () => (await drafts(launched.worker)).length).toBe(1);
 
   await page.reload();
-  await toast(page).getByRole("button", { name: "Dismiss" }).click();
-  await expect.poll(async () => (await drafts(launched.worker))[0]?.dismissed).toBe(true);
-
-  await page.reload();
-  await expect(opened.box).toBeVisible();
-  // The content script asks for the draft as soon as it starts; give it time to answer.
-  await page.waitForTimeout(1_000);
+  await expect(toast(page)).toBeVisible();
+  await typeDraft(opened, ["something new"]);
   await expect(toast(page)).toHaveCount(0);
-
-  await typeDraft(opened, ["line one again"]);
   await expect
     .poll(() => drafts(launched.worker))
-    .toEqual([{ key: "draft:claude", text: "line one again", dismissed: false }]);
+    .toEqual([{ key: "draft:claude", text: "something new" }]);
   expectClean(opened);
   await launched.context.close();
 });
@@ -240,53 +227,26 @@ test("no notice when the site restores the same draft itself after load", async 
   await launched.context.close();
 });
 
-// Like the real sites, which put their own copy of the draft back after load and fire
-// "input" while doing it.
-function refillAfterLoad(page: Page, site: SiteCase, text: string, delay: number) {
-  return page.addInitScript(
-    ({ box, text, delay }) => {
-      addEventListener("load", () => {
-        setTimeout(() => {
-          const input = document.querySelector(box);
-          if (input instanceof HTMLTextAreaElement) input.value = text;
-          else {
-            const lines = text.split("\n").map((line) => {
-              const p = document.createElement("p");
-              p.textContent = line;
-              return p;
-            });
-            input?.replaceChildren(...lines);
-          }
-          input?.dispatchEvent(new Event("input", { bubbles: true }));
-        }, delay);
-      });
-    },
-    { box: site.box, text, delay },
-  );
-}
-
-for (const site of SITES.filter((s) => s.name !== "ChatGPT signed out")) {
-  test(`${site.name}: a dismissed draft stays dismissed when the site puts it back itself`, async () => {
+for (const site of SITES) {
+  test(`${site.name}: Dismiss deletes the draft, and only typing makes a new one`, async () => {
     const opened = await open(site);
     const { launched, page } = opened;
-    await typeDraft(opened, ["line one", "line two"]);
+    await typeDraft(opened, ["line one"]);
     await expect.poll(async () => (await drafts(launched.worker)).length).toBe(1);
 
-    await page.evaluate((box) => {
-      const input = document.querySelector(box);
-      if (input instanceof HTMLTextAreaElement) input.value = "";
-      else input?.replaceChildren(document.createElement("p"));
-    }, site.box);
-    await refillAfterLoad(page, site, DRAFT, 1_500);
     await page.reload();
     await toast(page).getByRole("button", { name: "Dismiss" }).click();
-    await expect.poll(() => boxText(opened.box)).toBe(DRAFT);
-    await page.waitForTimeout(1_000);
-    expect((await drafts(launched.worker))[0]?.dismissed).toBe(true);
+    await expect(toast(page)).toHaveCount(0);
+    await expect.poll(() => drafts(launched.worker)).toEqual([]);
 
     await page.reload();
-    await expect.poll(() => boxText(opened.box)).toBe(DRAFT);
+    await expect(opened.box).toBeVisible();
+    // Longer than the one second the box must stay unchanged before Algol decides.
+    await page.waitForTimeout(2_000);
     await expect(toast(page)).toHaveCount(0);
+
+    await typeDraft(opened, ["line one again"]);
+    await expect.poll(async () => (await drafts(launched.worker))[0]?.text).toBe("line one again");
     expectClean(opened);
     await launched.context.close();
   });

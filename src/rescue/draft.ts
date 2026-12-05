@@ -3,7 +3,6 @@ export const MAX_DRAFT_LENGTH = 100_000;
 export interface Draft {
   text: string;
   savedAt: number;
-  dismissed: boolean;
 }
 
 export function capDraft(text: string): string {
@@ -28,17 +27,8 @@ export function containsDraft(text: string, draft: string): boolean {
   return !isBlank(draft) && compact(text).includes(compact(draft));
 }
 
-export function sameDraft(a: string, b: string): boolean {
-  return compact(a) === compact(b);
-}
-
 // Restoring replaces the box, so it is offered unless the box already holds the draft,
 // for example after the site restored its own copy.
 export function shouldOffer(draft: Draft | undefined, boxText: string): draft is Draft {
-  return (
-    draft !== undefined &&
-    !draft.dismissed &&
-    !isBlank(draft.text) &&
-    !containsDraft(boxText, draft.text)
-  );
+  return draft !== undefined && !isBlank(draft.text) && !containsDraft(boxText, draft.text);
 }

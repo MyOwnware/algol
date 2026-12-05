@@ -6,7 +6,7 @@ Algol has no account, ads, analytics, telemetry, crash reporting or tracking. It
 
 Your settings stay in your browser's local extension storage. The latest status of each service is stored there too: its status, the title, link and time of a current incident, when it was last checked and how many checks failed in a row.
 
-While you type in the prompt box of ChatGPT, Claude or Gemini, Algol saves the unsent text (up to 100,000 characters) and the time it was saved. The draft is kept in the browser's session storage, which stays in memory and is erased when the browser closes. Each draft belongs to one site in one tab, and only that site in that tab can get it back. Algol deletes a draft when the text appears in the conversation as a sent message, when you close the tab, or when you close the browser. Drafts are never sent anywhere and never written to logs.
+While you type in the prompt box of ChatGPT, Claude or Gemini, Algol saves the unsent text (up to 100,000 characters) and the time it was saved. The draft is kept in the browser's session storage, which stays in memory and is erased when the browser closes. Each draft belongs to one site in one tab, and only that site in that tab can get it back. Algol deletes a draft when the text appears in the conversation as a sent message, when you choose Dismiss on the restore notice, when you close the tab, or when you close the browser. Drafts are never sent anywhere and never written to logs.
 
 ## Network requests
 

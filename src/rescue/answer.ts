@@ -1,7 +1,7 @@
 import type { Message } from "@/core/messages";
 import { siteForUrl } from "@/sites/site";
 import type { Draft } from "./draft";
-import { deleteDraft, dismissDraft, getDraft, saveDraft } from "./store";
+import { deleteDraft, getDraft, saveDraft } from "./store";
 
 export type DraftMessage = Exclude<Message, { type: "refresh" }>;
 
@@ -26,9 +26,6 @@ export async function answerDraft(
       return undefined;
     case "getDraft":
       return getDraft(site.service, tabId);
-    case "dismissDraft":
-      await dismissDraft(site.service, tabId);
-      return undefined;
     case "deleteDraft":
       await deleteDraft(site.service, tabId);
       return undefined;

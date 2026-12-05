@@ -4,12 +4,11 @@ import {
   capDraft,
   containsDraft,
   isSent,
-  sameDraft,
   shouldOffer,
   type Draft,
 } from "@/rescue/draft";
 
-const draft: Draft = { text: "line one\nline two", savedAt: 0, dismissed: false };
+const draft: Draft = { text: "line one\nline two", savedAt: 0 };
 
 describe("capDraft", () => {
   it("keeps a draft up to the limit", () => {
@@ -57,7 +56,6 @@ describe("shouldOffer", () => {
 
   it.each([
     ["there is no draft", undefined, ""],
-    ["the draft was dismissed", { ...draft, dismissed: true }, ""],
     ["the draft is blank", { ...draft, text: " \n" }, ""],
     ["the box holds the draft", draft, "line one\nline two"],
     ["the box holds the draft laid out differently", draft, "  line one  line two\n"],
@@ -78,15 +76,5 @@ describe("containsDraft", () => {
 
   it("never finds a blank draft", () => {
     expect(containsDraft("anything", " ")).toBe(false);
-  });
-});
-
-describe("sameDraft", () => {
-  it("treats text that differs only in whitespace as the same draft", () => {
-    expect(sameDraft("line one\nline two", " line one\n\nline two\n")).toBe(true);
-  });
-
-  it("treats other text as a new draft", () => {
-    expect(sameDraft("line one\nline two", "line one\nline two!")).toBe(false);
   });
 });

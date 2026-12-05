@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { conversationText, readBox, waitForSettledBox } from "@/rescue/page";
+import { chatgpt } from "@/sites/chatgpt";
 import { claude } from "@/sites/claude";
 
 function box(html: string): HTMLElement {
@@ -133,15 +134,24 @@ describe("waitForSettledBox", () => {
 });
 
 describe("conversationText", () => {
-  it("reads the site's conversation area", () => {
+  function page(): void {
     const main = document.createElement("main");
     main.textContent = "inside";
-    document.body.append("outside", main);
-    expect(conversationText(claude)).toBe("inside");
+    document.body.append("outside ", main);
+  }
+
+  it("reads the site's conversation area", () => {
+    page();
+    expect(conversationText(chatgpt)).toBe("inside");
   });
 
   it("reads the whole page when the conversation area is not found", () => {
     document.body.append("everything");
-    expect(conversationText(claude)).toBe("everything");
+    expect(conversationText(chatgpt)).toBe("everything");
+  });
+
+  it("reads the whole page for a site without a conversation selector", () => {
+    page();
+    expect(conversationText(claude)).toBe("outside inside");
   });
 });

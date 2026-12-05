@@ -11,6 +11,7 @@ import {
 import { claude } from "@/sites/claude";
 
 let send: ReturnType<typeof vi.fn<(message: unknown) => Promise<void>>>;
+let onBoxInput: ReturnType<typeof vi.fn<() => void>>;
 let watcher: DraftWatcher;
 let box: HTMLElement;
 
@@ -30,7 +31,8 @@ function showSentMessage(text: string): void {
 beforeEach(() => {
   vi.useFakeTimers();
   send = vi.fn(() => Promise.resolve());
-  watcher = watchDrafts(claude, send);
+  onBoxInput = vi.fn();
+  watcher = watchDrafts(claude, send, onBoxInput);
   box = document.createElement("div");
   box.contentEditable = "true";
   box.dataset.testid = "chat-input";
@@ -73,6 +75,13 @@ describe("saving", () => {
     type("hello", other);
     vi.advanceTimersByTime(SAVE_DELAY);
     expect(send).not.toHaveBeenCalled();
+    expect(onBoxInput).not.toHaveBeenCalled();
+  });
+
+  it("reports every input in the prompt box, even one that empties it", () => {
+    type("h");
+    type("");
+    expect(onBoxInput).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -174,14 +183,10 @@ describe("deleting when no user-message selector matches", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("only looks inside the site's conversation area", () => {
-    const main = document.createElement("main");
-    document.body.append(main);
+  it("searches the whole page on Claude, whose <main> holds no conversation", () => {
+    document.body.append(document.createElement("main"));
     box.textContent = "";
     showInConversation("hello world");
-    vi.advanceTimersByTime(SENT_CHECK_DELAY);
-    expect(send).not.toHaveBeenCalled();
-    showInConversation("hello world", main);
     vi.advanceTimersByTime(SENT_CHECK_DELAY);
     expect(send.mock.calls).toEqual([[{ type: "deleteDraft" }]]);
   });

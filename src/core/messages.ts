@@ -5,18 +5,16 @@ export type Message =
   | { type: "refresh" }
   | { type: "saveDraft"; text: string }
   | { type: "getDraft" }
-  | { type: "dismissDraft" }
   | { type: "deleteDraft" };
 
 export interface Replies {
   refresh: undefined;
   saveDraft: undefined;
   getDraft: Draft | undefined;
-  dismissDraft: undefined;
   deleteDraft: undefined;
 }
 
-const BARE_TYPES = new Set(["refresh", "getDraft", "dismissDraft", "deleteDraft"]);
+const BARE_TYPES = new Set(["refresh", "getDraft", "deleteDraft"]);
 
 export function isOwnMessage(
   message: unknown,

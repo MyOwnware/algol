@@ -8,7 +8,6 @@ describe("isOwnMessage", () => {
     { type: "refresh" },
     { type: "saveDraft", text: "hello" },
     { type: "getDraft" },
-    { type: "dismissDraft" },
     { type: "deleteDraft" },
   ])("accepts $type from our own extension", (message) => {
     expect(isOwnMessage(message, { id: OWN }, OWN)).toBe(true);

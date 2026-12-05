@@ -22,8 +22,12 @@ export default defineContentScript({
       if (!ctx.isInvalid) await sendMessage(message);
     });
 
+    // Typing a new prompt answers the toast: the typing becomes the draft.
+    const toast: { close?: () => void } = {};
+    const watcher = watchDrafts(site, send, () => {
+      toast.close?.();
+    });
     // Listening on the document survives the sites replacing the prompt box.
-    const watcher = watchDrafts(site, send);
     ctx.addEventListener(document, "input", watcher.onInput, { capture: true });
     const observer = new MutationObserver(watcher.onMutation);
     observer.observe(document.body, { childList: true, subtree: true });
@@ -36,12 +40,12 @@ export default defineContentScript({
     watcher.remember(draft.text);
     const box = await waitForSettledBox(site, ctx.signal, BOX_SETTLE, BOX_TIMEOUT);
     if (box === undefined || !shouldOffer(draft, readBox(box))) return;
-    showRestoreToast(draft, Date.now(), {
+    toast.close = showRestoreToast(draft, Date.now(), {
       onRestore: () => {
         const target = findPromptBox(site);
         if (target) insertText(target, draft.text);
       },
-      onDismiss: () => void send({ type: "dismissDraft" }),
+      onDismiss: () => void send({ type: "deleteDraft" }),
     });
   },
 });
