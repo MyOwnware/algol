@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { MAX_DRAFT_LENGTH, capDraft, isSent, shouldOffer, type Draft } from "@/rescue/draft";
+
+const draft: Draft = { text: "line one\nline two", savedAt: 0, dismissed: false };
+
+describe("capDraft", () => {
+  it("keeps a draft up to the limit", () => {
+    const text = "a".repeat(MAX_DRAFT_LENGTH);
+    expect(capDraft(text)).toBe(text);
+  });
+
+  it("keeps the first 100,000 characters of a longer draft", () => {
+    const text = "a".repeat(MAX_DRAFT_LENGTH) + "b";
+    expect(capDraft(text)).toBe("a".repeat(100_000));
+  });
+});
+
+describe("isSent", () => {
+  it.each([
+    ["the same text", "line one\nline two"],
+    ["the lines as blocks without a line break", "line oneline two"],
+    ["extra spaces and line breaks", "  line one\n\n  line two \n"],
+    ["a label before the text", "You said line one line two"],
+  ])("is true when the message has %s", (_, message) => {
+    expect(isSent(draft.text, message)).toBe(true);
+  });
+
+  it.each([
+    ["another text", "something else"],
+    ["only the start of the draft", "line one"],
+    ["text after the draft", "line one line two and more"],
+  ])("is false when the message has %s", (_, message) => {
+    expect(isSent(draft.text, message)).toBe(false);
+  });
+
+  it("never treats a blank draft as sent", () => {
+    expect(isSent(" \n", "anything")).toBe(false);
+  });
+});
+
+describe("shouldOffer", () => {
+  it("offers a draft when the prompt box is empty", () => {
+    expect(shouldOffer(draft, " \n")).toBe(true);
+  });
+
+  it.each([
+    ["there is no draft", undefined, ""],
+    ["the draft was dismissed", { ...draft, dismissed: true }, ""],
+    ["the prompt box has text", draft, "already typed"],
+  ])("does not offer when %s", (_, value, box) => {
+    expect(shouldOffer(value, box)).toBe(false);
+  });
+});

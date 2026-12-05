@@ -4,8 +4,14 @@ import { isOwnMessage } from "@/core/messages";
 const OWN = "own-extension-id";
 
 describe("isOwnMessage", () => {
-  it("accepts a refresh message from our own extension", () => {
-    expect(isOwnMessage({ type: "refresh" }, { id: OWN }, OWN)).toBe(true);
+  it.each([
+    { type: "refresh" },
+    { type: "saveDraft", text: "hello" },
+    { type: "getDraft" },
+    { type: "dismissDraft" },
+    { type: "deleteDraft" },
+  ])("accepts $type from our own extension", (message) => {
+    expect(isOwnMessage(message, { id: OWN }, OWN)).toBe(true);
   });
 
   it.each([
@@ -17,6 +23,9 @@ describe("isOwnMessage", () => {
 
   it.each([
     ["an unknown type", { type: "delete" }],
+    ["a draft without text", { type: "saveDraft" }],
+    ["a draft with text that is not a string", { type: "saveDraft", text: 42 }],
+    ["a type that is not a string", { type: 1 }],
     ["null", null],
     ["a string", "refresh"],
   ])("rejects %s", (_, message) => {

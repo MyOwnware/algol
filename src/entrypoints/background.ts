@@ -2,6 +2,8 @@ import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 import { isOwnMessage } from "@/core/messages";
 import { settingsItem } from "@/core/settings";
+import { answerDraft } from "@/rescue/answer";
+import { deleteTabDrafts } from "@/rescue/store";
 import type { Badge } from "@/status/badge";
 import { refreshStatus } from "@/status/refresh";
 
@@ -14,11 +16,17 @@ export default defineBackground({
     // sendResponse with `return true` also works in Chrome versions before 148, which ignore a returned promise.
     browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (!isOwnMessage(message, sender, browser.runtime.id)) return false;
-      void refresh().finally(() => {
-        sendResponse();
-      });
+      if (message.type === "refresh") {
+        void refresh().finally(() => {
+          sendResponse();
+        });
+      } else {
+        void answerDraft(message, sender, Date.now()).then(sendResponse);
+      }
       return true;
     });
+    // Needs no "tabs" permission: the event carries only the tab id.
+    browser.tabs.onRemoved.addListener((tabId) => void deleteTabDrafts(tabId));
     browser.alarms.onAlarm.addListener((alarm) => {
       if (alarm.name === ALARM) void refresh();
     });
