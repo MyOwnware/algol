@@ -39,14 +39,21 @@ describe("isSent", () => {
 });
 
 describe("shouldOffer", () => {
-  it("offers a draft when the prompt box is empty", () => {
-    expect(shouldOffer(draft, " \n")).toBe(true);
+  it.each([
+    ["is empty", " \n"],
+    ["holds other text", "something else"],
+    ["holds only the start of the draft", "line one"],
+  ])("offers a draft when the prompt box %s", (_, box) => {
+    expect(shouldOffer(draft, box)).toBe(true);
   });
 
   it.each([
     ["there is no draft", undefined, ""],
     ["the draft was dismissed", { ...draft, dismissed: true }, ""],
-    ["the prompt box has text", draft, "already typed"],
+    ["the draft is blank", { ...draft, text: " \n" }, ""],
+    ["the box holds the draft", draft, "line one\nline two"],
+    ["the box holds the draft laid out differently", draft, "  line one  line two\n"],
+    ["the box holds the draft and more", draft, "line one\nline two\nline three"],
   ])("does not offer when %s", (_, value, box) => {
     expect(shouldOffer(value, box)).toBe(false);
   });

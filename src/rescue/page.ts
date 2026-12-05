@@ -52,29 +52,44 @@ export function readBox(box: HTMLElement): string {
   return box instanceof HTMLTextAreaElement ? box.value : textOf(box);
 }
 
-export function waitForPromptBox(
+// Resolves with the prompt box once nothing has changed in it for settleMs, so a site
+// that fills the box itself after load is done before Algol reads it.
+export function waitForSettledBox(
   site: Site,
   signal: AbortSignal,
+  settleMs: number,
   timeoutMs: number,
 ): Promise<HTMLElement | undefined> {
   return new Promise((resolve) => {
-    const done = (box: HTMLElement | undefined) => {
+    let box: HTMLElement | undefined;
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    const done = (result: HTMLElement | undefined) => {
       observer.disconnect();
-      clearTimeout(timer);
-      resolve(box);
+      clearTimeout(settle);
+      clearTimeout(timeout);
+      resolve(result);
     };
-    const observer = new MutationObserver(() => {
-      const box = findPromptBox(site);
-      if (box) done(box);
-    });
-    const timer = setTimeout(() => {
+    const restart = () => {
+      clearTimeout(settle);
+      settle = setTimeout(() => {
+        done(box);
+      }, settleMs);
+    };
+    const check = (records: MutationRecord[]) => {
+      const current = findPromptBox(site);
+      if (current === undefined) return;
+      const changed = current !== box || records.some((record) => current.contains(record.target));
+      box = current;
+      if (changed) restart();
+    };
+    const observer = new MutationObserver(check);
+    const timeout = setTimeout(() => {
       done(undefined);
     }, timeoutMs);
     signal.addEventListener("abort", () => {
       done(undefined);
     });
-    const box = findPromptBox(site);
-    if (box) done(box);
-    else observer.observe(document, { childList: true, subtree: true });
+    observer.observe(document, { childList: true, subtree: true, characterData: true });
+    check([]);
   });
 }

@@ -213,3 +213,29 @@ test("closing the tab deletes its draft", async () => {
   expectClean(opened);
   await launched.context.close();
 });
+
+test("no notice when the site restores the same draft itself after load", async () => {
+  const opened = await open(claude);
+  const { launched, page } = opened;
+  await typeDraft(opened, ["line one", "line two"]);
+  await expect.poll(async () => (await drafts(launched.worker)).length).toBe(1);
+
+  // Like claude.ai, which keeps its own copy: it fills the box after the content script started.
+  await page.addInitScript(() => {
+    addEventListener("load", () => {
+      setTimeout(() => {
+        const lines = ["line one", "line two"].map((text) =>
+          Object.assign(document.createElement("p"), { textContent: text }),
+        );
+        document.querySelector('[data-testid="chat-input"]')?.replaceChildren(...lines);
+      }, 800);
+    });
+  });
+  await page.reload();
+  await expect.poll(() => boxText(opened.box)).toBe(DRAFT);
+  // Longer than the one second the box must stay unchanged before Algol decides.
+  await page.waitForTimeout(2_000);
+  await expect(toast(page)).toHaveCount(0);
+  expectClean(opened);
+  await launched.context.close();
+});

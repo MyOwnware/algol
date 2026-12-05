@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { readBox, waitForPromptBox } from "@/rescue/page";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readBox, waitForSettledBox } from "@/rescue/page";
 import { claude } from "@/sites/claude";
 
 function box(html: string): HTMLElement {
@@ -41,40 +41,93 @@ describe("readBox", () => {
   });
 });
 
-describe("waitForPromptBox", () => {
+describe("waitForSettledBox", () => {
+  const SETTLE = 1000;
+  const TIMEOUT = 5000;
+
   function promptBox(): HTMLElement {
     const element = box("<p></p>");
     element.dataset.testid = "chat-input";
     return element;
   }
 
-  it("finds a prompt box that is already there", async () => {
-    const element = promptBox();
-    document.body.append(element);
-    await expect(waitForPromptBox(claude, new AbortController().signal, 1000)).resolves.toBe(
-      element,
-    );
-  });
+  function wait(signal = new AbortController().signal) {
+    let result: HTMLElement | undefined | "pending" = "pending";
+    void waitForSettledBox(claude, signal, SETTLE, TIMEOUT).then((found) => {
+      result = found;
+    });
+    return () => result;
+  }
 
-  it("waits for a prompt box that the site renders later", async () => {
-    const found = waitForPromptBox(claude, new AbortController().signal, 1000);
-    const element = promptBox();
-    document.body.append(document.createElement("p"));
-    document.body.append(element);
-    await expect(found).resolves.toBe(element);
-  });
-
-  it("gives up after the timeout", async () => {
+  beforeEach(() => {
     vi.useFakeTimers();
-    const found = waitForPromptBox(claude, new AbortController().signal, 1000);
-    vi.advanceTimersByTime(1000);
-    await expect(found).resolves.toBeUndefined();
+  });
+
+  it("resolves once the box has not changed for the settle time", async () => {
+    const element = promptBox();
+    document.body.append(element);
+    const result = wait();
+    await vi.advanceTimersByTimeAsync(SETTLE - 1);
+    expect(result()).toBe("pending");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(result()).toBe(element);
+  });
+
+  it("waits for a box that the site renders later", async () => {
+    const result = wait();
+    await vi.advanceTimersByTimeAsync(2 * SETTLE);
+    const element = promptBox();
+    document.body.append(element);
+    await vi.advanceTimersByTimeAsync(SETTLE - 1);
+    expect(result()).toBe("pending");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(result()).toBe(element);
+  });
+
+  it("waits again when the site fills the box after load", async () => {
+    const element = promptBox();
+    document.body.append(element);
+    const result = wait();
+    await vi.advanceTimersByTimeAsync(SETTLE - 100);
+    element.replaceChildren(Object.assign(document.createElement("p"), { textContent: "a" }));
+    await vi.advanceTimersByTimeAsync(SETTLE - 1);
+    expect(result()).toBe("pending");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(result()).toBe(element);
+    expect(readBox(element)).toBe("a");
+  });
+
+  it("follows a box that the site replaces", async () => {
+    const first = promptBox();
+    document.body.append(first);
+    const result = wait();
+    await vi.advanceTimersByTimeAsync(SETTLE - 100);
+    const second = promptBox();
+    first.replaceWith(second);
+    await vi.advanceTimersByTimeAsync(SETTLE);
+    expect(result()).toBe(second);
+  });
+
+  it("is not delayed by changes elsewhere on the page", async () => {
+    document.body.append(promptBox());
+    const result = wait();
+    await vi.advanceTimersByTimeAsync(SETTLE - 100);
+    document.body.append(document.createElement("p"));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(result()).not.toBe("pending");
+  });
+
+  it("gives up when no box appears before the timeout", async () => {
+    const result = wait();
+    await vi.advanceTimersByTimeAsync(TIMEOUT);
+    expect(result()).toBeUndefined();
   });
 
   it("gives up when the content script stops", async () => {
     const controller = new AbortController();
-    const found = waitForPromptBox(claude, controller.signal, 1000);
+    const result = wait(controller.signal);
     controller.abort();
-    await expect(found).resolves.toBeUndefined();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(result()).toBeUndefined();
   });
 });

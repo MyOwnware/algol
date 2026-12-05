@@ -3,11 +3,12 @@ import { sendMessage } from "@/core/messages";
 import type { DraftMessage } from "@/rescue/answer";
 import { shouldOffer } from "@/rescue/draft";
 import { insertText } from "@/rescue/insert";
-import { findPromptBox, readBox, waitForPromptBox } from "@/rescue/page";
+import { findPromptBox, readBox, waitForSettledBox } from "@/rescue/page";
 import { showRestoreToast } from "@/rescue/toast";
 import { watchDrafts } from "@/rescue/watch";
 import { siteForUrl, siteMatches } from "@/sites/site";
 
+const BOX_SETTLE = 1_000;
 const BOX_TIMEOUT = 15_000;
 
 export default defineContentScript({
@@ -33,7 +34,7 @@ export default defineContentScript({
     const draft = await sendMessage({ type: "getDraft" });
     if (draft === undefined) return;
     watcher.remember(draft.text);
-    const box = await waitForPromptBox(site, ctx.signal, BOX_TIMEOUT);
+    const box = await waitForSettledBox(site, ctx.signal, BOX_SETTLE, BOX_TIMEOUT);
     if (box === undefined || !shouldOffer(draft, readBox(box))) return;
     showRestoreToast(draft, Date.now(), {
       onRestore: () => {

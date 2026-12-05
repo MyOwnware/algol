@@ -14,13 +14,23 @@ export function isBlank(text: string): boolean {
   return text.trim() === "";
 }
 
-// Sites render a sent prompt as their own blocks, sometimes after a label, so whitespace
-// is ignored and the message only has to end with the draft.
+// Sites lay text out in their own blocks, so comparisons ignore whitespace.
+function compact(text: string): string {
+  return text.replace(/\s+/g, "");
+}
+
+// A sent prompt can follow a label, so the message only has to end with the draft.
 export function isSent(draft: string, message: string): boolean {
-  const compact = (text: string) => text.replace(/\s+/g, "");
   return !isBlank(draft) && compact(message).endsWith(compact(draft));
 }
 
+// Restoring replaces the box, so it is offered unless the box already holds the draft,
+// for example after the site restored its own copy.
 export function shouldOffer(draft: Draft | undefined, boxText: string): draft is Draft {
-  return draft !== undefined && !draft.dismissed && isBlank(boxText);
+  return (
+    draft !== undefined &&
+    !draft.dismissed &&
+    !isBlank(draft.text) &&
+    !compact(boxText).includes(compact(draft.text))
+  );
 }
