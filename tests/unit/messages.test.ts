@@ -12,6 +12,8 @@ describe("isOwnMessage", () => {
     { type: "deleteDraft" },
     { type: "switch" },
     { type: "claimTransfer" },
+    { type: "readTab", tabId: 3 },
+    { type: "switchTab", tabId: 3, index: 0, target: "gemini" },
   ])("accepts $type from our own extension", (message) => {
     expect(isOwnMessage(message, { id: OWN }, OWN)).toBe(true);
   });
@@ -80,5 +82,20 @@ describe("sendMessage", () => {
     const draft = { text: "hello", savedAt: 1 };
     vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(draft as never);
     await expect(sendMessage({ type: "getDraft" })).resolves.toEqual(draft);
+  });
+});
+
+describe("isOwnMessage for the popup's messages", () => {
+  it.each([
+    ["readTab without a tab id", { type: "readTab" }],
+    ["readTab with a text tab id", { type: "readTab", tabId: "3" }],
+    ["switchTab without an index", { type: "switchTab", tabId: 3, target: "gemini" }],
+    [
+      "switchTab to a site Algol cannot paste into",
+      { type: "switchTab", tabId: 3, index: 0, target: "grok" },
+    ],
+    ["switchTab without a target", { type: "switchTab", tabId: 3, index: 0 }],
+  ])("rejects %s", (_, message) => {
+    expect(isOwnMessage(message, { id: OWN }, OWN)).toBe(false);
   });
 });

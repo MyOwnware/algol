@@ -16,6 +16,7 @@ import {
   type SiteCase,
 } from "./chat";
 import { claudeDownFeeds, downFeeds, okFeeds, pollNow, type SitePage } from "./extension";
+import { openPopup } from "./popup-page";
 
 declare const chrome: typeof browser;
 
@@ -286,4 +287,59 @@ test("a transfer can only be claimed by the tab it was made for", async () => {
   await expect(toast(other, "Prompt moved from Claude")).toHaveCount(0);
   expectClean(opened, otherConsole);
   await launched.context.close();
+});
+
+test("the popup shows the active tab's prompt and moves it to the AI the user picks", async () => {
+  const opened = await claudeDown();
+  const { launched, page } = opened;
+  await typeDraft(opened, ["line one", "line two"]);
+
+  const popup = await openPopup(launched, page);
+  await expect.poll(() => popup.text()).toContain("YOUR UNSENT PROMPT");
+  const text = await popup.text();
+  expect(text).toContain("17 characters");
+  expect(text).toContain("line one\nline two");
+  expect(text).toContain("Pasted into the box, not sent. You check it first.");
+  expect(text).toMatch(/Send to\s+ChatGPT\s+Gemini/);
+  expect(text).toContain("Alt + Shift + S moves your prompt to the next working AI");
+  for (const scheme of ["light", "dark"] as const) {
+    await popup.screenshot(test.info().outputPath(`popup-prompt-${scheme}.png`), scheme);
+  }
+
+  await popup.click("Copy prompt");
+  await expect.poll(() => popup.text()).toContain("Copied");
+
+  const tabsBefore = launched.context.pages();
+  const opening = launched.context.waitForEvent("page");
+  await popup.click("ChatGPT");
+  const target = await opening;
+  const targetConsole = recordConsole(target);
+  await expect(toast(target, "Prompt moved from Claude")).toBeVisible();
+  expect(target.url()).toBe(chatgpt.url);
+  expect(await boxText(target.locator(chatgpt.box))).toBe(DRAFT);
+  expect(launched.context.pages()).toEqual([...tabsBefore, target]);
+  expect(await boxText(opened.box)).toBe(DRAFT);
+
+  // Copy put the whole prompt on the clipboard.
+  const origin = `https://${READER_HOST}`;
+  await launched.context.grantPermissions(["clipboard-read"], { origin });
+  const reader = await launched.context.newPage();
+  await reader.goto(`${origin}/`);
+  await reader.bringToFront();
+  expect(await reader.evaluate(() => navigator.clipboard.readText())).toBe(DRAFT);
+  expectClean(opened, targetConsole);
+  await launched.context.close();
+});
+
+test("the popup has no prompt section when the prompt box is empty", async () => {
+  const opened = await claudeDown();
+  const popup = await openPopup(opened.launched, opened.page);
+  await expect.poll(() => popup.text()).toContain("Claude is down");
+  // The prompt is asked for when the popup opens; give the answer time to arrive.
+  await opened.page.waitForTimeout(500);
+  const text = await popup.text();
+  expect(text).not.toContain("YOUR UNSENT PROMPT");
+  expect(text).not.toContain("Send to");
+  expectClean(opened);
+  await opened.launched.context.close();
 });

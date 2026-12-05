@@ -16,6 +16,7 @@
 - Open the popup for each service's status, the current incident and a link to its official status page.
 - Keep your unsent prompt on ChatGPT, Claude and Gemini: after a reload or a crash, Algol offers to put it back.
 - Move your prompt to another AI when the one you are on has problems: a notice above the prompt box offers the next working AI among ChatGPT, Claude and Gemini, and `Alt+Shift+S` does the same at any time. Algol pastes the prompt into a new chat in a new tab; you review it and press send.
+- From the popup, see the prompt of the chat tab you are on and send it to the AI you pick, or copy it.
 
 ## Coming next
 

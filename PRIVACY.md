@@ -21,7 +21,7 @@ The only network requests Algol makes are GET requests to these official status 
 
 Algol checks them when the browser starts or the extension is installed, then every 5 minutes. It also checks them when you press refresh in the popup, and when you open the popup and the last check is older than 5 minutes. It skips a check while your device is offline. If a feed keeps failing, Algol waits longer between attempts, up to 30 minutes.
 
-The popup itself makes no network requests and loads no remote fonts or images. Clicking a service in the popup opens its chat page in a new tab, as any link does. Moving a prompt opens the new-chat page of the AI you move it to, in a new tab, in the same way; the prompt is not part of that page's address.
+The popup itself makes no network requests and loads no remote fonts or images. When the active tab is ChatGPT, Claude or Gemini, the popup asks Algol's script on that page for the prompt box text, or the tab's saved draft, and shows its length and the start of it. The preview exists only while the popup is open and is never sent or logged; the popup learns no other tab's address or content. Clicking a service in the popup opens its chat page in a new tab, as any link does. Moving a prompt opens the new-chat page of the AI you move it to, in a new tab, in the same way; the prompt is not part of that page's address.
 
 These requests carry no cookies, prompts, drafts, settings or browsing data. The status page provider can see your IP address and the request, as with any website you visit.
 

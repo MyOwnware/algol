@@ -7,7 +7,9 @@ import { saveDraft } from "@/rescue/store";
 import { statusCacheItem, type StatusCache } from "@/status/cache";
 import {
   SWITCH_COMMAND,
+  answerPopup,
   answerSwitch,
+  promptOf,
   switchPrompt,
   tabForCommand,
   type SwitchActions,
@@ -180,5 +182,79 @@ describe("answerSwitch", () => {
     await answerSwitch({ type: "switch" }, sender, actions, NOW);
     expect(actions.readPrompt).not.toHaveBeenCalled();
     expect(Object.keys(await session())).toEqual(["transfer:3"]);
+  });
+});
+
+describe("switchPrompt to a chosen target", () => {
+  it("moves the prompt to the chosen AI even when it is not the best one", async () => {
+    const actions = actionsWith({ service: "claude", text: "hello" });
+    await switchPrompt(SOURCE, actions, NOW, "gemini");
+    expect(actions.loadTab).toHaveBeenCalledWith(NEW_TAB, "https://gemini.google.com/app");
+  });
+
+  it.each([
+    ["is down", "gemini", { claude: entry("ok"), chatgpt: entry("ok"), gemini: entry("down") }],
+    ["is the source", "claude", CLAUDE_DOWN],
+  ] as const)("says there is no target when the chosen AI %s", async (_, chosen, cache) => {
+    await statusCacheItem.setValue(cache);
+    const actions = actionsWith({ service: "claude", text: "hello" });
+    await switchPrompt(SOURCE, actions, NOW, chosen);
+    expect(actions.notify).toHaveBeenCalledWith(SOURCE.id, "noTarget");
+    expect(actions.openBlankTab).not.toHaveBeenCalled();
+  });
+});
+
+describe("promptOf", () => {
+  it("is the box text, else the tab's draft, capped like a draft", async () => {
+    expect(await promptOf(3, actionsWith({ service: "claude", text: "box" }))).toEqual({
+      service: "claude",
+      text: "box",
+    });
+    await saveDraft("claude", 3, "draft", 0);
+    expect(await promptOf(3, actionsWith({ service: "claude", text: "" }))).toEqual({
+      service: "claude",
+      text: "draft",
+    });
+    const long = await promptOf(3, actionsWith({ service: "claude", text: "a".repeat(100_001) }));
+    expect(long?.text).toHaveLength(100_000);
+  });
+
+  it("is undefined for a tab that is not a supported chat page", async () => {
+    expect(await promptOf(3, actionsWith(undefined))).toBeUndefined();
+  });
+});
+
+describe("answerPopup", () => {
+  const EXTENSION = "chrome-extension://algol/";
+  const POPUP = { url: `${EXTENSION}popup.html` };
+
+  it("reads the prompt of a tab for the popup", async () => {
+    const actions = actionsWith({ service: "claude", text: "hello" });
+    const reply = await answerPopup({ type: "readTab", tabId: 3 }, POPUP, EXTENSION, actions, NOW);
+    expect(reply).toEqual({ service: "claude", text: "hello" });
+    expect(actions.readPrompt).toHaveBeenCalledWith(3);
+  });
+
+  it("moves the prompt of the given tab to the chosen AI", async () => {
+    const actions = actionsWith({ service: "claude", text: "hello" });
+    const message = { type: "switchTab", tabId: 3, index: 4, target: "gemini" } as const;
+    expect(await answerPopup(message, POPUP, EXTENSION, actions, NOW)).toBeUndefined();
+    expect(actions.openBlankTab).toHaveBeenCalledWith(5);
+    expect(actions.loadTab).toHaveBeenCalledWith(NEW_TAB, "https://gemini.google.com/app");
+  });
+
+  it.each([
+    ["a content script", { url: "https://claude.ai/new", tab: { id: 8, index: 0 } }],
+    ["a content script on an extension URL", { url: `${EXTENSION}x.html`, tab: { id: 8 } }],
+    ["another extension's page", { url: "chrome-extension://other/popup.html" }],
+    ["a sender without a URL", {}],
+  ])("ignores %s", async (_, sender) => {
+    const actions = actionsWith({ service: "claude", text: "hello" });
+    expect(
+      await answerPopup({ type: "readTab", tabId: 3 }, sender, EXTENSION, actions, NOW),
+    ).toBeUndefined();
+    const message = { type: "switchTab", tabId: 3, index: 4, target: "gemini" } as const;
+    await answerPopup(message, sender, EXTENSION, actions, NOW);
+    expect(actions.readPrompt).not.toHaveBeenCalled();
   });
 });

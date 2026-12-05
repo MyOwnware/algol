@@ -11,7 +11,9 @@ export type Message =
   | { type: "getDraft" }
   | { type: "deleteDraft" }
   | { type: "switch" }
-  | { type: "claimTransfer" };
+  | { type: "claimTransfer" }
+  | { type: "readTab"; tabId: number }
+  | { type: "switchTab"; tabId: number; index: number; target: ServiceId };
 
 export interface Replies {
   refresh: undefined;
@@ -20,6 +22,8 @@ export interface Replies {
   deleteDraft: undefined;
   switch: undefined;
   claimTransfer: Transfer | undefined;
+  readTab: PromptReply | undefined;
+  switchTab: undefined;
 }
 
 const BARE_TYPES = new Set(["refresh", "getDraft", "deleteDraft", "switch", "claimTransfer"]);
@@ -54,8 +58,13 @@ export function isOwnMessage(
   ownId: string,
 ): message is Message {
   if (sender.id !== ownId || typeof message !== "object" || message === null) return false;
-  const { type, text } = message as { type?: unknown; text?: unknown };
+  const { type, text, tabId, index, target } = message as Record<string, unknown>;
   if (type === "saveDraft") return typeof text === "string";
+  if (type === "readTab") return Number.isInteger(tabId);
+  if (type === "switchTab") {
+    const isSite = typeof target === "string" && SITE_SERVICES.has(target);
+    return Number.isInteger(tabId) && Number.isInteger(index) && isSite;
+  }
   return typeof type === "string" && BARE_TYPES.has(type);
 }
 
