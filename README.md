@@ -1,6 +1,6 @@
 <h1 align="center">Algol</h1>
 
-<p align="center">Know when ChatGPT, Claude or Gemini is down or rate-limited, and move your prompt to one that works.</p>
+<p align="center">Know when ChatGPT, Claude or Gemini is down, and keep a copy of your unsent prompt.</p>
 
 <p align="center">
   <a href="https://github.com/MyOwnware/algol/actions/workflows/ci.yml"><img src="https://github.com/MyOwnware/algol/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
