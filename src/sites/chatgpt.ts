@@ -1,5 +1,8 @@
 import type { Site } from "./site";
 
+// Verified on the signed-out page on 2026-12-05, offline and with a blocked request: the
+// answer text, the recovery marker and its two messages. The signed-in app's selectors
+// and the other notices come from OpenAI's help centre and user reports and are UNVERIFIED.
 export const chatgpt: Site = {
   service: "chatgpt",
   origin: "https://chatgpt.com",
@@ -12,4 +15,28 @@ export const chatgpt: Site = {
   ],
   userMessage: ['[data-user-message-bubble="true"]', '[data-markdown-text-tone="user-message"]'],
   conversation: ["main"],
+  // UNVERIFIED: the signed-in app's answer.
+  answerText: [
+    "[data-assistant-markdown-root]",
+    '[data-message-author-role="assistant"] .markdown',
+  ],
+  // "stalled" comes first and only says the answer is slow to start.
+  errorMarkers: ['[data-conversation-recovery-status="failed"]'],
+  markerAttributes: ["data-conversation-recovery-status"],
+  notices: [
+    { kind: "ignore", match: /^There was a problem preparing your chat\b/i },
+    { kind: "ignore", match: /^(We detect suspicious activity|Unusual activity detected)\b/i },
+    { kind: "ignore", match: /^You've reached the maximum length for this conversation\b/i },
+    { kind: "error", match: /^(Chat stopped unexpectedly|Unable to connect)$/i },
+    { kind: "error", match: /^Something went wrong\.?$/i },
+    { kind: "error", match: /^A network error occurred\.?$/i },
+    { kind: "error", match: /^An error occurred while connecting to the websocket\.?$/i },
+    { kind: "error", match: /^There was an error generating a response\.?$/i },
+    { kind: "error", match: /^Hmm\.\.\. ?something seems to have gone wrong\b/i },
+    // Another model keeps answering until the reset.
+    { kind: "warning", match: /^You've hit the .+ plan limit for .+$/i },
+    { kind: "limit", match: /^You've hit your limit\. Please try again later\.?$/i },
+    { kind: "limit", match: /^You've reached your usage limit\.?$/i },
+    { kind: "limit", match: /^Your message limit will reset .+$/i },
+  ],
 };
