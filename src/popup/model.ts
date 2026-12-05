@@ -4,8 +4,8 @@ import type { Settings } from "@/core/settings";
 import { statusLabels, worstStatus, type ServiceStatus, type Status } from "@/core/status";
 import { formatAgo, formatClock, formatCountdown, formatTimer } from "@/core/time";
 import type { PageSignals, StoredSignal } from "@/signals/store";
-import { signalOf, withPageErrors } from "@/signals/view";
-import type { StatusCache } from "@/status/cache";
+import { lastPageError, signalOf, withPageErrors } from "@/signals/view";
+import type { StatusCache, StatusEntry } from "@/status/cache";
 
 export interface Row {
   id: Service["id"];
@@ -34,6 +34,8 @@ export type Summary =
 export interface PopupModel {
   summary: Summary;
   checked?: Text;
+  // Before any feed has answered: how long ago a chat page showed an error.
+  pageError?: Text;
   offline: boolean;
   stale: boolean;
   pinned: Row[];
@@ -59,10 +61,14 @@ export function popupModel(
   const pinned = settings.pinned.flatMap((id) => services.filter((service) => service.id === id));
   const others = services.filter((service) => !settings.pinned.includes(service.id));
   const checkedAt = lastCheck(feeds);
+  // A failed check leaves no result, so only answered feeds give the time shown.
+  const answeredAt = lastCheck(feeds, (entry) => entry.failures === 0);
+  const errorAt = answeredAt === undefined ? lastPageError(signals, now) : undefined;
   const row = (service: Service) => rowFor(service, cache, signals, now);
   return {
     summary: summaryFor(pinned, cache, signals, now),
-    checked: checkedAt === undefined ? undefined : formatAgo(now - checkedAt),
+    checked: answeredAt === undefined ? undefined : formatAgo(now - answeredAt),
+    pageError: errorAt === undefined ? undefined : formatAgo(now - errorAt),
     offline: !online,
     stale: checkedAt === undefined || now - checkedAt >= settings.refreshMinutes * 60_000,
     pinned: pinned.map(row),
@@ -135,7 +141,12 @@ function limitSummary(service: Service, signals: PageSignals, now: number): Summ
   return { kind: "limit", title, timer: formatTimer(resetAt - now), until };
 }
 
-function lastCheck(cache: StatusCache): number | undefined {
-  const times = Object.values(cache).map((entry) => entry.fetchedAt);
+function lastCheck(
+  cache: StatusCache,
+  counts: (entry: StatusEntry) => boolean = () => true,
+): number | undefined {
+  const times = Object.values(cache)
+    .filter(counts)
+    .map((entry) => entry.fetchedAt);
   return times.length === 0 ? undefined : Math.max(...times);
 }

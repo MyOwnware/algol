@@ -71,6 +71,16 @@
     "message": "Not checked yet",
     "description": "Shown before the first check has finished."
   },
+  "pageErrorAgo": {
+    "message": "Errors on the chat page · $TIME$",
+    "description": "Shown instead of the last check when no status page has answered yet, but a chat page showed an error.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "2 min ago"
+      }
+    }
+  },
   "agoJustNow": {
     "message": "just now",
     "description": "Less than a minute ago."
