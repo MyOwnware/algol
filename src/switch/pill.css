@@ -23,9 +23,11 @@
   box-sizing: border-box;
 }
 
-.anchor {
-  position: fixed;
-  z-index: 2147483646;
+/* Last in the dock: nearest the prompt area, below any notice. */
+:host {
+  order: 1;
+  max-width: 100%;
+  pointer-events: auto;
 }
 
 .pill {
@@ -41,6 +43,12 @@
   font-size: 13px;
   line-height: 1.4;
   white-space: nowrap;
+}
+
+.problem {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 
 .dot {

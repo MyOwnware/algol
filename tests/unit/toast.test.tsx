@@ -43,14 +43,14 @@ describe("showToast", () => {
     [...(host()?.shadowRoot?.querySelectorAll("button") ?? [])].find((b) => b.textContent === name);
 
   it("shows the toast with its styles inside a shadow root", () => {
-    showToast({ title: "Hello" });
+    showToast(document.body, { title: "Hello" });
     expect(host()?.shadowRoot?.querySelector("style")).not.toBeNull();
     expect(host()?.shadowRoot?.textContent).toContain("Hello");
   });
 
   it("replaces the toast shown before", () => {
-    showToast({ title: "First" });
-    showToast({ title: "Second" });
+    showToast(document.body, { title: "First" });
+    showToast(document.body, { title: "Second" });
     expect(document.querySelectorAll("algol-toast")).toHaveLength(1);
     expect(host()?.shadowRoot?.textContent).toContain("Second");
   });
@@ -59,18 +59,18 @@ describe("showToast", () => {
     const run = vi.fn(() => {
       expect(host()).toBeNull();
     });
-    showToast({ title: "Hello", action: { label: "Do", run } });
+    showToast(document.body, { title: "Hello", action: { label: "Do", run } });
     button("Do")?.click();
     expect(run).toHaveBeenCalledOnce();
   });
 
   it("removes the toast on Dismiss, with or without a handler", () => {
     const onDismiss = vi.fn();
-    showToast({ title: "Hello", onDismiss });
+    showToast(document.body, { title: "Hello", onDismiss });
     button("Dismiss")?.click();
     expect(host()).toBeNull();
     expect(onDismiss).toHaveBeenCalledOnce();
-    showToast({ title: "Hello" });
+    showToast(document.body, { title: "Hello" });
     button("Dismiss")?.click();
     expect(host()).toBeNull();
   });
@@ -78,7 +78,11 @@ describe("showToast", () => {
   it("closes without running either action", () => {
     const run = vi.fn();
     const onDismiss = vi.fn();
-    const close = showToast({ title: "Hello", action: { label: "Do", run }, onDismiss });
+    const close = showToast(document.body, {
+      title: "Hello",
+      action: { label: "Do", run },
+      onDismiss,
+    });
     close();
     expect(host()).toBeNull();
     expect(run).not.toHaveBeenCalled();

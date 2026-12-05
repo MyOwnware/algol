@@ -19,14 +19,6 @@ function cacheWith(claudeStatus: "ok" | "degraded" | "down"): StatusCache {
   return { claude: entry(claudeStatus), chatgpt: entry("ok"), gemini: entry("ok") };
 }
 
-function addClaudeBox(): HTMLElement {
-  const box = document.createElement("div");
-  box.contentEditable = "true";
-  box.dataset.testid = "chat-input";
-  document.body.append(box);
-  return box;
-}
-
 const pillHost = () => document.querySelector("algol-pill");
 const pillButton = (name: string) =>
   [...(pillHost()?.shadowRoot?.querySelectorAll("button") ?? [])].find(
@@ -57,44 +49,25 @@ describe("Pill", () => {
 });
 
 describe("showPill", () => {
-  const props = { status: "down" as const, target: chatgpt, onSwitch: vi.fn(), onHide: vi.fn() };
-
-  it("places the pill near the prompt box", () => {
-    addClaudeBox();
-    const pill = showPill(claude, props);
-    const anchor = pillHost()?.shadowRoot?.querySelector<HTMLElement>(".anchor");
-    expect(anchor?.hidden).toBe(false);
-    expect(anchor?.style.top).toBe("8px");
-    pill.close();
+  it("shows the pill in its shadow root inside the given parent, and removes it", () => {
+    const parent = document.createElement("div");
+    document.body.append(parent);
+    const close = showPill(parent, {
+      status: "down",
+      target: chatgpt,
+      onSwitch: vi.fn(),
+      onHide: vi.fn(),
+    });
+    expect(parent.querySelector("algol-pill")?.shadowRoot?.querySelector("style")).not.toBeNull();
+    close();
     expect(pillHost()).toBeNull();
-  });
-
-  it("hides the pill while the page has no prompt box", () => {
-    const pill = showPill(claude, props);
-    expect(pillHost()?.shadowRoot?.querySelector<HTMLElement>(".anchor")?.hidden).toBe(true);
-    pill.close();
-  });
-
-  it("places it again once per frame", async () => {
-    addClaudeBox();
-    const pill = showPill(claude, props);
-    const frame = vi.spyOn(window, "requestAnimationFrame");
-    pill.place();
-    pill.place();
-    dispatchEvent(new Event("resize"));
-    expect(frame).toHaveBeenCalledOnce();
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    pill.place();
-    expect(frame).toHaveBeenCalledTimes(3);
-    pill.close();
   });
 });
 
 describe("watchPill", () => {
   it("shows the pill while the site is down, and follows status changes", async () => {
-    addClaudeBox();
     await statusCacheItem.setValue(cacheWith("down"));
-    const watcher = watchPill(claude, vi.fn());
+    const stop = watchPill(claude, document.body, vi.fn());
     await vi.waitFor(() => {
       expect(pillButton("Switch to ChatGPT")).toBeTruthy();
     });
@@ -103,13 +76,12 @@ describe("watchPill", () => {
     await vi.waitFor(() => {
       expect(pillHost()).toBeNull();
     });
-    watcher.stop();
+    stop();
   });
 
   it("follows the pinned order when settings change", async () => {
-    addClaudeBox();
     await statusCacheItem.setValue(cacheWith("degraded"));
-    const watcher = watchPill(claude, vi.fn());
+    const stop = watchPill(claude, document.body, vi.fn());
     await vi.waitFor(() => {
       expect(pillButton("Switch to ChatGPT")).toBeTruthy();
     });
@@ -117,28 +89,25 @@ describe("watchPill", () => {
     await vi.waitFor(() => {
       expect(pillButton("Switch to Gemini")).toBeTruthy();
     });
-    watcher.stop();
+    stop();
     expect(pillHost()).toBeNull();
   });
 
   it("starts a switch from the pill", async () => {
-    addClaudeBox();
     await statusCacheItem.setValue(cacheWith("down"));
     const onSwitch = vi.fn();
-    const watcher = watchPill(claude, onSwitch);
+    const stop = watchPill(claude, document.body, onSwitch);
     await vi.waitFor(() => {
       expect(pillButton("Switch to ChatGPT")).toBeTruthy();
     });
     pillButton("Switch to ChatGPT")?.click();
     expect(onSwitch).toHaveBeenCalledOnce();
-    watcher.place();
-    watcher.stop();
+    stop();
   });
 
   it("stays hidden after Hide until the status changes", async () => {
-    addClaudeBox();
     await statusCacheItem.setValue(cacheWith("down"));
-    const watcher = watchPill(claude, vi.fn());
+    const stop = watchPill(claude, document.body, vi.fn());
     await vi.waitFor(() => {
       expect(pillButton("Hide")).toBeTruthy();
     });
@@ -155,6 +124,6 @@ describe("watchPill", () => {
     await vi.waitFor(() => {
       expect(pillButton("Switch to ChatGPT")).toBeTruthy();
     });
-    watcher.stop();
+    stop();
   });
 });

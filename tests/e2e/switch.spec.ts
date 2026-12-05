@@ -3,6 +3,7 @@ import type { browser } from "wxt/browser";
 import {
   DRAFT,
   boxText,
+  drafts,
   cursorAtEnd,
   expectClean,
   open,
@@ -12,6 +13,7 @@ import {
   toast,
   typeDraft,
   type Opened,
+  type SiteCase,
 } from "./chat";
 import { claudeDownFeeds, okFeeds, pollNow, type SitePage } from "./extension";
 
@@ -118,30 +120,113 @@ test("Claude is down: the pill moves the prompt to a new ChatGPT tab, unsent", a
   await launched.context.close();
 });
 
-for (const name of ["ChatGPT", "Claude", "Gemini"]) {
-  test(`${name}: the pill sits above the prompt area and covers neither the box nor send`, async () => {
-    const site = siteCase(name);
+const MAIN_SITES = ["ChatGPT", "Claude", "Gemini"];
+const TOP_BAND = 80;
+
+// Waits for the first status check, so a later one cannot overwrite these statuses.
+async function setStatuses(worker: Worker, down: string[]): Promise<void> {
+  await pollNow(worker);
+  await expect.poll(() => statusOf(worker, "claude")).toBe("ok");
+  await worker.evaluate((ids) => {
+    const entry = (status: string) => ({ status, fetchedAt: Date.now(), failures: 0 });
+    const services = ["claude", "chatgpt", "gemini"];
+    const statusCache = Object.fromEntries(
+      services.map((id) => [id, entry(ids.includes(id) ? "down" : "ok")]),
+    );
+    return chrome.storage.local.set({ statusCache });
+  }, down);
+}
+
+async function rectOf(locator: Locator): Promise<DOMRectLike> {
+  const rect = await locator.boundingBox();
+  if (rect === null) throw new Error("Not laid out");
+  return rect;
+}
+
+// Above the prompt area, clear of the box, the send button, the site's top bar and any
+// other Algol element, and inside the window.
+async function expectPlaced(page: Page, site: SiteCase, shown: Locator, others: Locator[] = []) {
+  const rect = await rectOf(shown);
+  const box = await rectOf(page.locator(site.box));
+  const sendButton = await rectOf(page.getByRole("button", { name: /^Send/ }));
+  expect(rect.y + rect.height).toBeLessThanOrEqual(box.y);
+  expect(overlaps(rect, sendButton)).toBe(false);
+  expect(rect.y).toBeGreaterThanOrEqual(TOP_BAND);
+  expect(rect.x).toBeGreaterThanOrEqual(0);
+  expect(rect.x + rect.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+  for (const other of others) expect(overlaps(rect, await rectOf(other))).toBe(false);
+}
+
+for (const name of MAIN_SITES) {
+  const site = siteCase(name);
+  const service = site.fixture;
+
+  test(`${name}: the restore toast, the pill and a notice sit above the prompt area`, async () => {
     const opened = await open(site);
-    const service = site.fixture;
-    await opened.launched.worker.evaluate((id) => {
-      const entry = (status: string) => ({ status, fetchedAt: Date.now(), failures: 0 });
-      const statusCache = { claude: entry("ok"), chatgpt: entry("ok"), gemini: entry("ok") };
-      return chrome.storage.local.set({ statusCache: { ...statusCache, [id]: entry("down") } });
-    }, service);
-    const { page } = opened;
+    const { launched, page } = opened;
+    await typeDraft(opened, ["line one"]);
+    await expect.poll(async () => (await drafts(launched.worker)).length).toBe(1);
+
+    await page.reload();
+    await expect(toast(page)).toBeVisible();
+    await expectPlaced(page, site, toast(page));
+    await shoot(page, page, `toast-restore-${service}`);
+    await toast(page).getByRole("button", { name: "Dismiss" }).click();
+
+    await setStatuses(launched.worker, [service]);
     await expect(pill(page)).toBeVisible();
-    const pillBox = await pill(page).boundingBox();
-    const sendBox = await page.getByRole("button", { name: /^Send/ }).boundingBox();
-    const promptBox = await opened.box.boundingBox();
-    if (pillBox === null || sendBox === null || promptBox === null) throw new Error("No layout");
-    expect(overlaps(pillBox, sendBox)).toBe(false);
-    expect(overlaps(pillBox, promptBox)).toBe(false);
-    expect(pillBox.y + pillBox.height).toBeLessThanOrEqual(promptBox.y);
+    await expectPlaced(page, site, pill(page));
     await shoot(page, page, `pill-${service}`);
+
+    await pill(page)
+      .getByRole("button", { name: /^Switch to/ })
+      .click();
+    const notice = toast(page, "Nothing to move: the prompt box is empty");
+    await expect(notice).toBeVisible();
+    await expectPlaced(page, site, notice, [pill(page)]);
+    await expectPlaced(page, site, pill(page), [notice]);
+    await shoot(page, page, `toast-nothing-${service}`);
     expectClean(opened);
-    await opened.launched.context.close();
+    await launched.context.close();
+  });
+
+  test(`${name}: the "moved" toast sits above the prompt area`, async () => {
+    const source = siteCase(name === "Claude" ? "ChatGPT" : "Claude");
+    const opened = await open(source, okFeeds(), pageFor(site));
+    const { launched, page } = opened;
+    await setStatuses(
+      launched.worker,
+      ["claude", "chatgpt", "gemini"].filter((id) => id !== service),
+    );
+    await typeDraft(opened, ["line one"]);
+    const opening = launched.context.waitForEvent("page");
+    await pill(page)
+      .getByRole("button", { name: `Switch to ${name}` })
+      .click();
+    const target = await opening;
+    const targetConsole = recordConsole(target);
+    const moved = toast(target, `Prompt moved from ${source.name}`);
+    await expect(moved).toBeVisible();
+    await expectPlaced(target, site, moved);
+    await shoot(target, target, `toast-moved-${service}`);
+    expectClean(opened, targetConsole);
+    await launched.context.close();
   });
 }
+
+test("on a 320 px wide window the toast fits and stays clear of the prompt area", async () => {
+  const opened = await open(claude);
+  const { launched, page } = opened;
+  await page.setViewportSize({ width: 320, height: 640 });
+  await typeDraft(opened, ["line one"]);
+  await expect.poll(async () => (await drafts(launched.worker)).length).toBe(1);
+  await page.reload();
+  await expect(toast(page)).toBeVisible();
+  await expectPlaced(page, claude, toast(page));
+  await shoot(page, page, "toast-narrow");
+  expectClean(opened);
+  await launched.context.close();
+});
 
 test("all feeds ok: no pill", async () => {
   const opened = await open(claude, okFeeds());
@@ -174,7 +259,13 @@ test("the target page has no prompt box: the prompt can be copied instead", asyn
 
   const failed = toast(target, "Couldn't paste your prompt.");
   await expect(failed).toBeVisible({ timeout: 20_000 });
-  await shoot(failed, target, "toast-paste-failed");
+  // No prompt box: the bottom-right corner, clear of the site's top bar.
+  const rect = await rectOf(failed);
+  const viewport = target.viewportSize() ?? { width: 0, height: 0 };
+  expect(rect.x + rect.width).toBe(viewport.width - 16);
+  expect(rect.y + rect.height).toBe(viewport.height - 16);
+  expect(rect.y).toBeGreaterThanOrEqual(TOP_BAND);
+  await shoot(target, target, "toast-paste-failed");
   await failed.getByRole("button", { name: "Copy prompt" }).click();
   await expect(failed).toHaveCount(0);
 

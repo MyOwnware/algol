@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest";
-import { findPromptArea, pillPosition } from "@/switch/place";
+import { dockOffsets, findPromptArea } from "@/ui/place";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -27,14 +27,26 @@ describe("findPromptArea", () => {
   });
 });
 
-describe("pillPosition", () => {
-  const pill = { width: 300, height: 40 };
+describe("dockOffsets", () => {
+  const viewport = { width: 1280, height: 800 };
+  const box = { top: 700, right: 1000 };
 
-  it("sits above the prompt area, right-aligned with it", () => {
-    expect(pillPosition({ top: 500, right: 900 }, pill)).toEqual({ top: 452, left: 600 });
+  it("sits just above the prompt area, right-aligned with it", () => {
+    const area = { top: 680, right: 1040 };
+    expect(dockOffsets({ box, area }, viewport)).toEqual({ right: 240, bottom: 128 });
   });
 
-  it("stays on screen when the area is at the top or narrow on the left", () => {
-    expect(pillPosition({ top: 20, right: 100 }, pill)).toEqual({ top: 8, left: 8 });
+  it("sits above the box when the area found is a whole page section", () => {
+    const area = { top: 0, right: 1280 };
+    expect(dockOffsets({ box, area }, viewport)).toEqual({ right: 280, bottom: 108 });
+  });
+
+  it("stays on screen when the area reaches the window's edge", () => {
+    const area = { top: 900, right: 1280 };
+    expect(dockOffsets({ box: area, area }, viewport)).toEqual({ right: 8, bottom: 8 });
+  });
+
+  it("sits in the bottom-right corner when the page has no prompt box", () => {
+    expect(dockOffsets(undefined, viewport)).toEqual({ right: 16, bottom: 16 });
   });
 });

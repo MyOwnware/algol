@@ -10,6 +10,7 @@ import { BOX_SETTLE, BOX_TIMEOUT, findPromptBox, readBox, waitForSettledBox } fr
 // Resolves with a function that closes the offer, or undefined when nothing is offered.
 export async function offerRestore(
   site: Site,
+  parent: HTMLElement,
   draft: Draft,
   signal: AbortSignal,
   onDismiss: () => void,
@@ -19,7 +20,7 @@ export async function offerRestore(
   if (box === undefined || !shouldOffer(draft, readBox(box))) return undefined;
   const count = draft.text.length.toLocaleString();
   const ago = t(formatAgo(now() - draft.savedAt));
-  return showToast({
+  return showToast(parent, {
     title: t({ key: "rescueTitle" }),
     detail: t({ key: "rescueDetail", substitutions: [count, ago] }),
     action: {

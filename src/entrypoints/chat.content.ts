@@ -9,6 +9,7 @@ import { inOrder, watchDrafts } from "@/rescue/watch";
 import { siteForUrl, siteMatches } from "@/sites/site";
 import { deliverTransfer } from "@/switch/deliver";
 import { watchPill } from "@/switch/watch";
+import { createDock } from "@/ui/dock";
 import { showToast } from "@/ui/notify";
 
 export default defineContentScript({
@@ -29,10 +30,11 @@ export default defineContentScript({
     });
     // Listening on the document survives the sites replacing the prompt box.
     ctx.addEventListener(document, "input", watcher.onInput, { capture: true });
-    const pill = watchPill(site, () => void sendMessage({ type: "switch" }));
+    const dock = createDock(site);
+    const stopPill = watchPill(site, dock.element, () => void sendMessage({ type: "switch" }));
     const observer = new MutationObserver(() => {
       watcher.onMutation();
-      pill.place();
+      dock.place();
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
@@ -44,20 +46,21 @@ export default defineContentScript({
         const prompt: PromptReply = { service: site.service, text: box ? readBox(box) : "" };
         reply(prompt);
       } else {
-        toast.close = showToast({ title: t({ key: message.notice }) });
+        toast.close = showToast(dock.element, { title: t({ key: message.notice }) });
       }
       return false;
     };
     browser.runtime.onMessage.addListener(onMessage);
     ctx.onInvalidated(() => {
       observer.disconnect();
-      pill.stop();
+      stopPill();
+      dock.stop();
       browser.runtime.onMessage.removeListener(onMessage);
     });
 
     const transfer = await sendMessage({ type: "claimTransfer" });
     if (transfer !== undefined) {
-      toast.close = await deliverTransfer(site, transfer, ctx.signal);
+      toast.close = await deliverTransfer(site, dock.element, transfer, ctx.signal);
       return;
     }
     const draft = await sendMessage({ type: "getDraft" });
@@ -65,6 +68,7 @@ export default defineContentScript({
     watcher.remember(draft.text);
     toast.close = await offerRestore(
       site,
+      dock.element,
       draft,
       ctx.signal,
       () => void send({ type: "deleteDraft" }),

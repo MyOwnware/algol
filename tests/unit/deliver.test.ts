@@ -19,7 +19,7 @@ function addBox(): HTMLElement {
 }
 
 async function deliver() {
-  const delivered = deliverTransfer(chatgpt, transfer, new AbortController().signal);
+  const delivered = deliverTransfer(chatgpt, document.body, transfer, new AbortController().signal);
   await vi.advanceTimersByTimeAsync(BOX_TIMEOUT);
   return delivered;
 }

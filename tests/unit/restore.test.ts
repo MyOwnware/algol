@@ -23,6 +23,7 @@ function addBox(text = ""): HTMLElement {
 async function offer(onDismiss = vi.fn()) {
   const offered = offerRestore(
     claude,
+    document.body,
     draft,
     new AbortController().signal,
     onDismiss,
@@ -94,7 +95,7 @@ describe("offerRestore", () => {
 
   it("waits for the box to settle first", async () => {
     addBox();
-    void offerRestore(claude, draft, new AbortController().signal, vi.fn(), () => 0);
+    void offerRestore(claude, document.body, draft, new AbortController().signal, vi.fn(), () => 0);
     await vi.advanceTimersByTimeAsync(BOX_SETTLE - 1);
     expect(document.querySelector("algol-toast")).toBeNull();
     await vi.advanceTimersByTimeAsync(1);

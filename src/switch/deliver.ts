@@ -11,17 +11,18 @@ import type { Transfer } from "./transfer";
 // Resolves with a function that closes the notice.
 export async function deliverTransfer(
   site: Site,
+  parent: HTMLElement,
   transfer: Transfer,
   signal: AbortSignal,
 ): Promise<() => void> {
   const box = await waitForSettledBox(site, signal, BOX_SETTLE, BOX_TIMEOUT);
   if (box !== undefined && pasted(box, transfer.text)) {
-    return showToast({
+    return showToast(parent, {
       title: t({ key: "movedTitle", substitutions: [serviceName(transfer.from)] }),
       detail: t({ key: "movedDetail" }),
     });
   }
-  return showToast({
+  return showToast(parent, {
     title: t({ key: "pasteFailed" }),
     action: {
       label: t({ key: "copyPrompt" }),

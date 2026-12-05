@@ -12,8 +12,11 @@ export interface ToastOptions {
 
 // One toast at a time: showing a toast replaces the one before. Returns a function that
 // closes the toast without running either button's action.
-export function showToast({ title, detail, action, onDismiss }: ToastOptions): () => void {
-  const { host, root } = mountInShadow("algol-toast", css);
+export function showToast(
+  parent: HTMLElement,
+  { title, detail, action, onDismiss }: ToastOptions,
+): () => void {
+  const { host, root } = mountInShadow("algol-toast", css, parent);
   const close = () => {
     render(null, root);
     host.remove();

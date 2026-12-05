@@ -5,7 +5,7 @@ export interface ShadowMount {
   root: HTMLElement;
 }
 
-export function mountInShadow(tag: string, css: string): ShadowMount {
+export function mountInShadow(tag: string, css: string, parent: HTMLElement): ShadowMount {
   for (const old of document.querySelectorAll(tag)) old.remove();
   const host = document.createElement(tag);
   const shadow = host.attachShadow({ mode: "open" });
@@ -13,6 +13,6 @@ export function mountInShadow(tag: string, css: string): ShadowMount {
   style.textContent = css;
   const root = document.createElement("div");
   shadow.append(style, root);
-  document.body.append(host);
+  parent.append(host);
   return { host, root };
 }
