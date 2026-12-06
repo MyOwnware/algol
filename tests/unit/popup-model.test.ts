@@ -172,36 +172,57 @@ describe("popupModel freshness", () => {
 describe("popupModel with page signals", () => {
   const HOUR = 60 * MINUTE;
 
-  it("shows an AI whose page showed an error as slow", () => {
-    const signals = { claude: { error: { seenAt: NOW } } };
-    const model = popupModel(allOk, settings, NOW, true, signals);
-    expect(model.pinned[0]).toMatchObject({ status: "degraded", label: { key: "statusDegraded" } });
-    expect(model.summary).toMatchObject({
-      title: { key: "summarySlow", substitutions: ["Claude"] },
+  const seen = { error: { seenAt: NOW - 3 * MINUTE } };
+  const onPage = {
+    kind: "problem",
+    status: "degraded",
+    title: {
+      key: "summaryPageError",
+      substitutions: ["ChatGPT", { key: "agoMinutes", substitutions: ["3"] }],
+    },
+  };
+
+  it("says when only the chat page showed errors, with no official link", () => {
+    const model = popupModel(allOk, settings, NOW, true, { chatgpt: seen });
+    expect(model.summary).toEqual(onPage);
+    expect(model.pinned[1]).toMatchObject({
+      status: "degraded",
+      label: { key: "statusDegradedPage" },
     });
   });
 
-  it("shows a page error before any feed answered, without a check time", () => {
-    const signals = { claude: { error: { seenAt: NOW - 2 * MINUTE } } };
-    const model = popupModel({}, settings, NOW, true, signals);
-    expect(model.pinned[0]).toMatchObject({ status: "degraded" });
-    expect(model.summary).toMatchObject({
-      title: { key: "summarySlow", substitutions: ["Claude"] },
-    });
+  it("says so too when no status page has answered", () => {
+    const model = popupModel({}, settings, NOW, true, { chatgpt: seen });
+    expect(model.summary).toEqual(onPage);
     expect(model.checked).toBeUndefined();
     expect(model.stale).toBe(true);
-    expect(model.pageError).toEqual({ key: "agoMinutes", substitutions: ["2"] });
-    expect(popupModel(allOk, settings, NOW, true, signals).pageError).toBeUndefined();
+  });
+
+  it("keeps the official wording and link, and adds the chat page, when both saw it", () => {
+    const cache = { ...allOk, ...cacheOf({ chatgpt: "degraded" }) };
+    const model = popupModel(cache, settings, NOW, true, { chatgpt: seen });
+    expect(model.summary).toEqual({
+      kind: "problem",
+      status: "degraded",
+      title: { key: "summarySlow", substitutions: ["ChatGPT"] },
+      incident: undefined,
+      link: "https://status.openai.com/",
+      alsoOnPage: true,
+    });
+    expect(model.pinned[1]?.label).toEqual({ key: "statusDegraded" });
+  });
+
+  it("keeps the official wording alone when only the status page reports it", () => {
+    const cache = { ...allOk, ...cacheOf({ chatgpt: "degraded" }) };
+    expect(popupModel(cache, settings, NOW, true, {}).summary).not.toHaveProperty("alsoOnPage");
   });
 
   it("counts a failed feed check as no result for the time shown", () => {
-    const signals = { claude: { error: { seenAt: NOW - 2 * MINUTE } } };
     const failed = cacheOf({ claude: "unknown", chatgpt: "unknown" }, { failures: 1 });
-    const model = popupModel(failed, settings, NOW, true, signals);
+    const model = popupModel(failed, settings, NOW, true, { claude: seen });
     expect(model.pinned[0]?.status).toBe("degraded");
     expect(model.checked).toBeUndefined();
     expect(model.stale).toBe(false);
-    expect(model.pageError).toEqual({ key: "agoMinutes", substitutions: ["2"] });
   });
 
   it("shows the user's limit with a countdown on the row and in the summary", () => {

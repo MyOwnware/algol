@@ -23,12 +23,14 @@ export function withPageErrors(cache: StatusCache, signals: PageSignals, now: nu
   return result;
 }
 
-// When the newest error still showing on a chat page was seen.
-export function lastPageError(signals: PageSignals, now: number): number | undefined {
-  const times = Object.values(activeSignals(signals, now)).flatMap((kinds) =>
-    kinds.error ? [kinds.error.seenAt] : [],
-  );
-  return times.length === 0 ? undefined : Math.max(...times);
+// The AIs whose only known problem is an error on their chat page: their official status
+// page reports nothing wrong, or has not answered.
+export function pageOnlyErrors(cache: StatusCache, signals: PageSignals, now: number): ServiceId[] {
+  const active = activeSignals(signals, now);
+  return (Object.keys(active) as ServiceId[]).filter((id) => {
+    const status = cache[id]?.status;
+    return active[id]?.error !== undefined && status !== "degraded" && status !== "down";
+  });
 }
 
 export function signalOf(

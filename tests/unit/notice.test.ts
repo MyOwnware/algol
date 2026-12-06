@@ -127,6 +127,13 @@ describe("classifyNotice", () => {
     expect(classify("chatgpt", text)).toBeUndefined();
   });
 
+  it.each([
+    "Connection interrupted. Waiting for the complete answer",
+    "Connection interrupted. Waiting for the complete answer…",
+  ])("knows ChatGPT is retrying from %j", (text) => {
+    expect(classify("chatgpt", text)).toBe("recovering");
+  });
+
   it("keeps each site's messages to that site", () => {
     expect(classify("claude", "Chat stopped unexpectedly")).toBeUndefined();
   });

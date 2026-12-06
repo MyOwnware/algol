@@ -18,6 +18,8 @@ const NOTICE_DEPTH = 3;
 export interface Found {
   element: Element;
   signal: PageSignal;
+  // The site is retrying: an error only if the element stays.
+  recovering?: true;
 }
 
 // Screen-reader-only text is 1 px wide and high.
@@ -55,7 +57,7 @@ export function signalsIn(site: Site, records: readonly MutationRecord[], now: n
 function collect(site: Site, node: Node, markers: Set<Element>, texts: Set<Element>): void {
   if (node instanceof Text && node.parentElement) texts.add(node.parentElement);
   if (!(node instanceof Element)) return;
-  const selector = site.errorMarkers.join(", ");
+  const selector = [...site.errorMarkers, ...site.recoveryMarkers].join(", ");
   const marked = node.closest(selector);
   if (marked) markers.add(marked);
   for (const inside of node.querySelectorAll(selector)) markers.add(inside);
@@ -67,11 +69,16 @@ function collect(site: Site, node: Node, markers: Set<Element>, texts: Set<Eleme
 }
 
 function markerSignals(site: Site, candidates: Set<Element>): Found[] {
-  const selector = site.errorMarkers.join(", ");
-  return [...candidates]
-    .filter((element) => element.matches(selector) && !isMarkerExcluded(site, element))
-    .filter(showsAnything)
-    .map((element) => ({ element, signal: { kind: "error" } }));
+  const failed = site.errorMarkers.join(", ");
+  const recovering = site.recoveryMarkers.join(", ");
+  const found: Found[] = [];
+  for (const element of candidates) {
+    const isRecovering = recovering !== "" && element.matches(recovering);
+    if (!(isRecovering || element.matches(failed)) || isMarkerExcluded(site, element)) continue;
+    if (!showsAnything(element)) continue;
+    found.push({ element, signal: { kind: "error" }, ...(isRecovering && { recovering: true }) });
+  }
+  return found;
 }
 
 // A custom element can be laid out as an empty inline box around what it shows.
@@ -99,7 +106,8 @@ function noticeAround(site: Site, start: Element, now: number): Found | undefine
     if (element.textContent.length >= MAX_NOTICE_LENGTH) break;
     const signal = classifyNotice(site.notices, element.textContent, now);
     if (signal === "ignore") return undefined;
-    if (signal) found = { element, signal };
+    if (signal === "recovering") found = { element, signal: { kind: "error" }, recovering: true };
+    else if (signal) found = { element, signal };
   }
   return found;
 }

@@ -1,6 +1,6 @@
 import { settingsItem } from "@/core/settings";
 import { pageSignalsItem } from "@/signals/store";
-import { withPageErrors } from "@/signals/view";
+import { pageOnlyErrors, withPageErrors } from "@/signals/view";
 import { badgeFor, type Badge } from "./badge";
 import { statusCacheItem } from "./cache";
 import { pollAll, type FeedFetcher } from "./poll";
@@ -18,5 +18,9 @@ export async function currentBadge(now: number): Promise<Badge> {
     statusCacheItem.getValue(),
     pageSignalsItem.getValue(),
   ]);
-  return badgeFor(withPageErrors(cache, signals, now), settings.pinned);
+  return badgeFor(
+    withPageErrors(cache, signals, now),
+    settings.pinned,
+    pageOnlyErrors(cache, signals, now),
+  );
 }

@@ -10,8 +10,9 @@ export interface PageSignal {
 }
 
 // A named group "remaining" captures how many messages are left.
+// "recovering" is a message the site shows while it retries on its own.
 export interface NoticePattern {
-  kind: SignalKind | "ignore";
+  kind: SignalKind | "ignore" | "recovering";
   match: RegExp;
 }
 
@@ -35,13 +36,13 @@ export function classifyNotice(
   patterns: readonly NoticePattern[],
   text: string,
   now: number,
-): PageSignal | "ignore" | undefined {
+): PageSignal | "ignore" | "recovering" | undefined {
   const notice = normalizeNotice(text);
   if (notice === "" || notice.length >= MAX_NOTICE_LENGTH) return undefined;
   for (const { kind, match } of patterns) {
     const found = match.exec(notice);
     if (found === null) continue;
-    if (kind === "ignore") return kind;
+    if (kind === "ignore" || kind === "recovering") return kind;
     const signal: PageSignal = { kind };
     const resetAt = kind === "error" ? undefined : parseResetTime(notice, now);
     if (resetAt !== undefined) signal.resetAt = resetAt;

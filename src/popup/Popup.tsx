@@ -25,7 +25,7 @@ export function Popup(props: PopupProps) {
   return (
     <main class="popup">
       <Header refreshing={refreshing} onRefresh={onRefresh} />
-      <SummaryCard summary={model.summary} checked={model.checked} pageError={model.pageError} />
+      <SummaryCard summary={model.summary} checked={model.checked} />
       {model.offline && <p class="notice">{t({ key: "offline" })}</p>}
       {refreshFailed && (
         <p class="notice" role="status">
@@ -66,15 +66,7 @@ function Header({ refreshing, onRefresh }: Pick<PopupProps, "refreshing" | "onRe
   );
 }
 
-function SummaryCard({
-  summary,
-  checked,
-  pageError,
-}: {
-  summary: Summary;
-  checked?: Text;
-  pageError?: Text;
-}) {
+function SummaryCard({ summary, checked }: { summary: Summary; checked?: Text }) {
   const status = summaryStatus(summary);
   return (
     <section class={`summary status-${status}`} aria-live="polite">
@@ -91,12 +83,17 @@ function SummaryCard({
         </p>
       )}
       {summary.kind === "problem" && summary.incident && <p class="incident">{summary.incident}</p>}
-      {summary.kind === "problem" && (
+      {summary.kind === "problem" && summary.alsoOnPage && (
+        <p class="incident">{t({ key: "summaryAlsoOnPage" })}</p>
+      )}
+      {summary.kind === "problem" && summary.link && (
         <a class="status-link" href={summary.link} target="_blank" rel="noreferrer">
           {t({ key: "officialStatusPage" })} <span aria-hidden="true">↗</span>
         </a>
       )}
-      <p class="checked">{t(checkedText(checked, pageError))}</p>
+      <p class="checked">
+        {t(checked ? { key: "checkedAgo", substitutions: [checked] } : { key: "notChecked" })}
+      </p>
     </section>
   );
 }
@@ -180,10 +177,4 @@ function Footer({ keys }: { keys: string[] }) {
       {t({ key: "shortcutHint" })}
     </footer>
   );
-}
-
-function checkedText(checked: Text | undefined, pageError: Text | undefined): Text {
-  if (checked) return { key: "checkedAgo", substitutions: [t(checked)] };
-  if (pageError) return { key: "pageErrorAgo", substitutions: [t(pageError)] };
-  return { key: "notChecked" };
 }

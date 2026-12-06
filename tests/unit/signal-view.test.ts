@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StatusCache } from "@/status/cache";
 import { ERROR_LIFETIME, type PageSignals } from "@/signals/store";
-import { lastPageError, limitedServices, signalOf, withPageErrors } from "@/signals/view";
+import { limitedServices, pageOnlyErrors, signalOf, withPageErrors } from "@/signals/view";
 
 const NOW = 1_000_000;
 const entry = (status: "ok" | "degraded" | "down" | "unknown") => ({
@@ -38,14 +38,15 @@ describe("withPageErrors", () => {
     });
   });
 
-  it("gives when the newest active page error was seen", () => {
-    const signals: PageSignals = {
-      claude: { error: { seenAt: NOW - 60_000 } },
-      chatgpt: { error: { seenAt: NOW - 1_000 }, limit: { seenAt: NOW } },
-      gemini: { warning: { seenAt: NOW } },
+  it("names the AIs whose only problem is an error on their chat page", () => {
+    const feeds: StatusCache = {
+      claude: entry("ok"),
+      chatgpt: entry("degraded"),
+      gemini: entry("down"),
     };
-    expect(lastPageError(signals, NOW)).toBe(NOW - 1_000);
-    expect(lastPageError(signals, NOW + ERROR_LIFETIME)).toBeUndefined();
+    const signals: PageSignals = { ...errors, grok: { limit: { seenAt: NOW } } };
+    expect(pageOnlyErrors(feeds, signals, NOW)).toEqual(["claude", "perplexity"]);
+    expect(pageOnlyErrors(feeds, signals, NOW + ERROR_LIFETIME)).toEqual([]);
   });
 
   it("leaves the status alone once the error has run out, and for a limit", () => {

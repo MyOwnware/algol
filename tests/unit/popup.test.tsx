@@ -241,12 +241,29 @@ describe("Popup with page signals", () => {
     expect(screen.getByRole("link", { name: /^Gemini\s*5 left\s*Working$/ })).toBeTruthy();
   });
 
-  it("names the page error instead of a check time when no feed has answered", () => {
+  it("says when only the chat page showed errors, without the official link", () => {
+    const signals = { claude: { error: { seenAt: Date.now() - 3 * MINUTE } } };
+    renderPopup(popupModel(cacheOf("ok"), DEFAULT_SETTINGS, Date.now(), true, signals));
+    expect(screen.getByText("Claude: errors on the chat page · 3 min ago")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Claude Slow (chat page)" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Official status page/ })).toBeNull();
+    expect(screen.queryByText("Errors also seen on the chat page")).toBeNull();
+  });
+
+  it("keeps the official wording and link when the status page agrees", () => {
+    const signals = { claude: { error: { seenAt: Date.now() } } };
+    renderPopup(popupModel(cacheOf("down"), DEFAULT_SETTINGS, Date.now(), true, signals));
+    expect(screen.getByText("Claude is down")).toBeTruthy();
+    expect(screen.getByText("Errors also seen on the chat page")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Official status page/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Claude Down" })).toBeTruthy();
+  });
+
+  it("names the page error before any status page answered", () => {
     const signals = { claude: { error: { seenAt: Date.now() - 2 * MINUTE } } };
     renderPopup(popupModel({}, DEFAULT_SETTINGS, Date.now(), true, signals));
-    expect(screen.getByText("Errors on the chat page · 2 min ago")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Claude Slow" })).toBeTruthy();
-    expect(screen.queryByText(/^Checked /)).toBeNull();
+    expect(screen.getByText("Claude: errors on the chat page · 2 min ago")).toBeTruthy();
+    expect(screen.getByText("Not checked yet")).toBeTruthy();
   });
 
   it("says Limit reached when the page named no reset time", () => {
