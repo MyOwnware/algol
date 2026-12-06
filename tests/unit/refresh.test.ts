@@ -40,7 +40,7 @@ describe("currentBadge", () => {
     expect(await currentBadge(NOW)).toEqual({
       text: "1",
       color: "#A15C07",
-      title: "Claude: Slow · ChatGPT: Working",
+      title: "Claude: Slow (chat page) · ChatGPT: Working",
     });
   });
 });

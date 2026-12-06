@@ -39,6 +39,24 @@
       }
     }
   },
+  "summaryPageError": {
+    "message": "$SERVICE$: errors on the chat page · $TIME$",
+    "description": "Popup summary when only the AI's chat page showed errors, not its official status page.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "ChatGPT"
+      },
+      "time": {
+        "content": "$2",
+        "example": "3 min ago"
+      }
+    }
+  },
+  "summaryAlsoOnPage": {
+    "message": "Errors also seen on the chat page",
+    "description": "Popup summary, under an official slow or down status, when the AI's chat page showed errors too."
+  },
   "summaryUnknown": {
     "message": "$SERVICE$ status is unknown",
     "description": "Summary when the status of a pinned service could not be read.",
@@ -70,16 +88,6 @@
   "notChecked": {
     "message": "Not checked yet",
     "description": "Shown before the first check has finished."
-  },
-  "pageErrorAgo": {
-    "message": "Errors on the chat page · $TIME$",
-    "description": "Shown instead of the last check when no status page has answered yet, but a chat page showed an error.",
-    "placeholders": {
-      "time": {
-        "content": "$1",
-        "example": "2 min ago"
-      }
-    }
   },
   "agoJustNow": {
     "message": "just now",
@@ -148,6 +156,10 @@
   "statusDegraded": {
     "message": "Slow",
     "description": "Status word: the service is slow or has some errors."
+  },
+  "statusDegradedPage": {
+    "message": "Slow (chat page)",
+    "description": "Status of an AI whose chat page showed errors while its official status page reports nothing wrong."
   },
   "statusDown": {
     "message": "Down",

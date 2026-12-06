@@ -1,10 +1,10 @@
 import type { Text } from "@/core/i18n";
-import { services, type Service } from "@/core/services";
+import { services, type Service, type ServiceId } from "@/core/services";
 import type { Settings } from "@/core/settings";
 import { statusLabels, worstStatus, type ServiceStatus, type Status } from "@/core/status";
 import { formatAgo, formatClock, formatCountdown, formatTimer } from "@/core/time";
 import type { PageSignals, StoredSignal } from "@/signals/store";
-import { lastPageError, signalOf, withPageErrors } from "@/signals/view";
+import { pageOnlyErrors, signalOf, withPageErrors } from "@/signals/view";
 import type { StatusCache, StatusEntry } from "@/status/cache";
 
 export interface Row {
@@ -28,14 +28,15 @@ export type Summary =
       status: Exclude<Status, "ok">;
       title: Text;
       incident?: string;
-      link: string;
+      // No link when only the chat page showed the problem: the company reported nothing.
+      link?: string;
+      // The official status is a problem, and the chat page showed errors too.
+      alsoOnPage?: true;
     };
 
 export interface PopupModel {
   summary: Summary;
   checked?: Text;
-  // Before any feed has answered: how long ago a chat page showed an error.
-  pageError?: Text;
   offline: boolean;
   stale: boolean;
   pinned: Row[];
@@ -63,12 +64,11 @@ export function popupModel(
   const checkedAt = lastCheck(feeds);
   // A failed check leaves no result, so only answered feeds give the time shown.
   const answeredAt = lastCheck(feeds, (entry) => entry.failures === 0);
-  const errorAt = answeredAt === undefined ? lastPageError(signals, now) : undefined;
-  const row = (service: Service) => rowFor(service, cache, signals, now);
+  const pageOnly = pageOnlyErrors(feeds, signals, now);
+  const row = (service: Service) => rowFor(service, cache, signals, now, pageOnly);
   return {
-    summary: summaryFor(pinned, cache, signals, now),
+    summary: summaryFor(pinned, cache, signals, now, pageOnly),
     checked: answeredAt === undefined ? undefined : formatAgo(now - answeredAt),
-    pageError: errorAt === undefined ? undefined : formatAgo(now - errorAt),
     offline: !online,
     stale: checkedAt === undefined || now - checkedAt >= settings.refreshMinutes * 60_000,
     pinned: pinned.map(row),
@@ -76,7 +76,13 @@ export function popupModel(
   };
 }
 
-function rowFor(service: Service, cache: StatusCache, signals: PageSignals, now: number): Row {
+function rowFor(
+  service: Service,
+  cache: StatusCache,
+  signals: PageSignals,
+  now: number,
+  pageOnly: readonly ServiceId[],
+): Row {
   const status: ServiceStatus = service.feed ? (cache[service.id]?.status ?? "unknown") : "none";
   const row: Row = {
     id: service.id,
@@ -84,7 +90,7 @@ function rowFor(service: Service, cache: StatusCache, signals: PageSignals, now:
     avatar: service.name.slice(0, 2),
     chatUrl: service.chatUrl,
     status,
-    label: statusLabels[status],
+    label: pageOnly.includes(service.id) ? { key: "statusDegradedPage" } : statusLabels[status],
   };
   const limit = signalOf(signals, service.id, "limit", now);
   const warning = signalOf(signals, service.id, "warning", now);
@@ -108,12 +114,14 @@ function warningText({ resetAt, remaining }: StoredSignal, now: number): Text {
 }
 
 // Like the badge: services without a feed are ignored, and a feed without a result is
-// unknown. An outage comes first, then the user's own limit on a pinned AI.
+// unknown. An outage comes first, then the user's own limit on a pinned AI. It says where
+// a problem was seen: on the official status page, on the chat page, or both.
 function summaryFor(
   pinned: Service[],
   cache: StatusCache,
   signals: PageSignals,
   now: number,
+  pageOnly: readonly ServiceId[],
 ): Summary {
   const withFeed = pinned.filter((service) => service.feed !== undefined);
   const statuses = withFeed.map((service) => cache[service.id]?.status ?? "unknown");
@@ -123,6 +131,15 @@ function summaryFor(
   const service = withFeed[statuses.indexOf(worst)];
   if (service === undefined) return { kind: "noFeeds", title: { key: "summaryNoFeeds" } };
   if (worst === "ok") return { kind: "ok", title: { key: "summaryAllOk" } };
+  const pageError = signalOf(signals, service.id, "error", now);
+  if (pageError && pageOnly.includes(service.id)) {
+    const seen = formatAgo(now - pageError.seenAt);
+    return {
+      kind: "problem",
+      status: worst,
+      title: { key: "summaryPageError", substitutions: [service.name, seen] },
+    };
+  }
   const incident = cache[service.id]?.incident;
   return {
     kind: "problem",
@@ -130,6 +147,7 @@ function summaryFor(
     title: { key: summaryKeys[worst], substitutions: [service.name] },
     incident: incident?.title,
     link: incident?.url ?? service.statusPageUrl,
+    ...(pageError && { alsoOnPage: true }),
   };
 }
 
