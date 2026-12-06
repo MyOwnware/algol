@@ -6,15 +6,19 @@ import { isVisible, signalsIn } from "./page";
 
 // ChatGPT resumes an interrupted answer within seconds when the connection comes back.
 export const RECOVERY_WAIT = 20_000;
-// The sites render the conversation's history after load. Its old answers and old failed
-// messages are not news: watching starts once the prompt box is there and the page has
-// been quiet this long.
+// The sites render the conversation's history after load, and again when the user opens
+// another chat. Its old answers and old failed messages are not news: watching starts
+// once the prompt box is there and the page has been quiet this long.
 export const PAGE_SETTLE = 1_000;
 // A page that never falls quiet is watched anyway after this.
 export const PAGE_SETTLE_LIMIT = 10_000;
+// ChatGPT gives a new chat its address as it answers the first prompt: a new address this
+// soon after a send is the same chat, not another one.
+export const SENT_RECENTLY = 5_000;
 
 export interface SignalWatcher {
   // Called once the user's prompt shows as sent: the next answer means the site works.
+  // It also keeps the page's new address for a first prompt from looking like another chat.
   expectAnswer: () => void;
   stop: () => void;
 }
@@ -31,10 +35,10 @@ export function watchSignals(
   const waiting = new Map<Element, ReturnType<typeof setTimeout>>();
   let answersBefore: Set<Element> | undefined;
   let settled = false;
+  let href = location.href;
+  let sentAt: number | undefined;
   let quiet: ReturnType<typeof setTimeout> | undefined;
-  const limit = setTimeout(() => {
-    settle();
-  }, PAGE_SETTLE_LIMIT);
+  let limit: ReturnType<typeof setTimeout> | undefined;
 
   const settle = () => {
     if (findPromptBox(site) === undefined) return;
@@ -45,6 +49,17 @@ export function watchSignals(
   const waitForQuiet = () => {
     clearTimeout(quiet);
     quiet = setTimeout(settle, PAGE_SETTLE);
+  };
+  const unsettle = () => {
+    settled = false;
+    waitForQuiet();
+    clearTimeout(limit);
+    limit = setTimeout(settle, PAGE_SETTLE_LIMIT);
+  };
+  const openedAnotherChat = () => {
+    if (location.href === href) return false;
+    href = location.href;
+    return sentAt === undefined || now() - sentAt >= SENT_RECENTLY;
   };
 
   // Offline, every site fails to send: that is the user's network, not the site.
@@ -68,6 +83,7 @@ export function watchSignals(
   };
 
   const onRecords = (records: MutationRecord[]) => {
+    if (openedAnotherChat()) unsettle();
     if (settled) findSignals(records);
     else if (records.some(isPageChange)) waitForQuiet();
     if (answersBefore && hasNewAnswer(site, answersBefore)) {
@@ -93,7 +109,7 @@ export function watchSignals(
   };
 
   const observer = new MutationObserver(onRecords);
-  waitForQuiet();
+  unsettle();
   const attributes = site.markerAttributes.length > 0;
   observer.observe(document.body, {
     childList: true,
@@ -104,6 +120,7 @@ export function watchSignals(
   return {
     expectAnswer() {
       answersBefore = new Set(answers(site));
+      sentAt = now();
     },
     stop() {
       observer.disconnect();

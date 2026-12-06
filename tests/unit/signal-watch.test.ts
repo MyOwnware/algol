@@ -8,6 +8,7 @@ import {
   PAGE_SETTLE,
   PAGE_SETTLE_LIMIT,
   RECOVERY_WAIT,
+  SENT_RECENTLY,
   watchSignals,
   type SignalWatcher,
 } from "@/signals/watch";
@@ -70,6 +71,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  history.replaceState(null, "", "/");
   watcher?.stop();
   watcher = undefined;
   vi.useRealTimers();
@@ -371,5 +373,48 @@ describe("the history rendered after load", () => {
     add("<p>Something went wrong.</p>");
     await flush();
     expect(report.mock.calls).toEqual([[ERROR]]);
+  });
+});
+
+describe("opening another chat in the page", () => {
+  let clock = NOW;
+
+  async function watchWithClock(): Promise<SignalWatcher> {
+    clock = NOW;
+    add(PROMPT_BOXES.claude);
+    watcher = watchSignals(siteOf("claude"), report, () => clock);
+    await vi.advanceTimersByTimeAsync(PAGE_SETTLE);
+    return watcher;
+  }
+
+  it("does not count that chat's history", async () => {
+    await watchWithClock();
+    history.pushState(null, "", "/chat/lorem");
+    add(fixture("claude-error"));
+    await vi.advanceTimersByTimeAsync(PAGE_SETTLE);
+    expect(report).not.toHaveBeenCalled();
+    add(fixture("claude-error"));
+    await flush();
+    expect(report.mock.calls).toEqual([[ERROR]]);
+  });
+
+  it("is not what happens when the page takes a new address as it answers a prompt", async () => {
+    const signals = await watchWithClock();
+    signals.expectAnswer();
+    clock += SENT_RECENTLY - 1;
+    history.pushState(null, "", "/chat/lorem");
+    add(fixture("claude-error"));
+    await flush();
+    expect(report.mock.calls).toEqual([[ERROR]]);
+  });
+
+  it("is what a new address means once the last prompt is older", async () => {
+    const signals = await watchWithClock();
+    signals.expectAnswer();
+    clock += SENT_RECENTLY;
+    history.pushState(null, "", "/chat/lorem");
+    add(fixture("claude-error"));
+    await flush();
+    expect(report).not.toHaveBeenCalled();
   });
 });

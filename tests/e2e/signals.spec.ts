@@ -342,3 +342,19 @@ async function answerPrompt(opened: Opened, template: string): Promise<void> {
   await expect.poll(async () => (await drafts(launched.worker)).length).toBe(0);
   await showNotice(page, template);
 }
+
+test("Claude: opening another chat in the page does not count its failed message", async () => {
+  const opened = await openOk(claude, "", {}, signalFixture("claude-error"));
+  const { launched, page } = opened;
+  // Like a click on a chat in the sidebar: a new address, then that chat's history.
+  await page.evaluate(() => {
+    history.pushState(null, "", "/chat/lorem");
+  });
+  await showNotice(page, "history");
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  await page.waitForTimeout(2_500);
+  expect(await signals(launched.worker)).toBeUndefined();
+  await expect(pill(page)).toHaveCount(0);
+  expectClean(opened);
+  await launched.context.close();
+});
