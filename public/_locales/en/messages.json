@@ -674,5 +674,65 @@
         "example": "Claude"
       }
     }
+  },
+  "welcomeTitle": {
+    "message": "Algol is ready",
+    "description": "Welcome page title."
+  },
+  "welcomeIntro": {
+    "message": "Three things to know, then you can close this tab.",
+    "description": "Welcome page, under the title."
+  },
+  "welcomePinTitle": {
+    "message": "Pin Algol to the toolbar",
+    "description": "Welcome page, step 1."
+  },
+  "welcomePinChrome": {
+    "message": "Click the puzzle piece in the toolbar, then the pin next to Algol. Its icon shows whether your pinned AIs work.",
+    "description": "Welcome page, step 1 in Chrome."
+  },
+  "welcomePinFirefox": {
+    "message": "Click the extensions button in the toolbar, then the gear next to Algol, and choose Pin to Toolbar. Its icon shows whether your pinned AIs work.",
+    "description": "Welcome page, step 1 in Firefox."
+  },
+  "welcomeOrderTitle": {
+    "message": "Your AIs and their order",
+    "description": "Welcome page, step 2."
+  },
+  "welcomeOrderText": {
+    "message": "Algol watches these AIs and moves your prompt to the first one that works, in this order:",
+    "description": "Welcome page, step 2, before the list of pinned AIs."
+  },
+  "openSettings": {
+    "message": "Open Settings",
+    "description": "Welcome page: button that opens the settings page."
+  },
+  "welcomeSwitchTitle": {
+    "message": "Move your prompt",
+    "description": "Welcome page, step 3."
+  },
+  "welcomeSwitchPill": {
+    "message": "When an AI has problems, a notice above its prompt box offers the next working one.",
+    "description": "Welcome page, step 3: the notice on the chat page."
+  },
+  "welcomeSwitchShortcut": {
+    "message": "On ChatGPT, Claude or Gemini, this shortcut does the same at any time:",
+    "description": "Welcome page, step 3: before the keyboard shortcut."
+  },
+  "welcomeSwitchPopup": {
+    "message": "Or click Algol's icon to see how every AI is doing and send your prompt to the one you pick.",
+    "description": "Welcome page, step 3: the popup."
+  },
+  "welcomeAccessTitle": {
+    "message": "Why Algol can see chatgpt.com, claude.ai and gemini.google.com",
+    "description": "Welcome page: heading about site access."
+  },
+  "welcomeAccessText": {
+    "message": "To keep a copy of your unsent prompt, to notice errors and usage limits, and to move your prompt to another AI. What Algol reads there never leaves your browser.",
+    "description": "Welcome page: why Algol has access to the chat sites."
+  },
+  "privacyLink": {
+    "message": "Privacy details",
+    "description": "Welcome page: link to the privacy policy."
   }
 }

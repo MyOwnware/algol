@@ -23,6 +23,7 @@ import {
   type SwitchActions,
 } from "@/switch/switch";
 import { deleteTransfer, transferAlarm, transferAlarmTab } from "@/switch/transfer";
+import { shouldWelcome, welcomedItem } from "@/welcome/first-run";
 import type { ServiceId } from "@/core/services";
 
 const ALARM = "status-poll";
@@ -30,8 +31,9 @@ const SIGNALS_ALARM = "page-signals";
 
 export default defineBackground({
   main() {
-    browser.runtime.onInstalled.addListener(() => {
+    browser.runtime.onInstalled.addListener(({ reason }) => {
       void start();
+      void welcome(reason);
     });
     browser.runtime.onStartup.addListener(() => void start());
     // sendResponse with `return true` also works in Chrome versions before 148, which ignore a returned promise.
@@ -86,6 +88,13 @@ export default defineBackground({
     });
   },
 });
+
+// Only a new install: an update or a reload of the extension opens nothing.
+async function welcome(reason: string): Promise<void> {
+  if (!shouldWelcome(reason, await welcomedItem.getValue())) return;
+  await welcomedItem.setValue(true);
+  await browser.tabs.create({ url: browser.runtime.getURL("/welcome.html") });
+}
 
 async function start(): Promise<void> {
   const { refreshMinutes } = await settingsItem.getValue();
