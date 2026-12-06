@@ -1,6 +1,10 @@
 import type { Site } from "@/sites/site";
 import type { SignalMessage } from "./answer";
-import { signalsIn } from "./page";
+import type { PageSignal } from "./notice";
+import { isVisible, signalsIn } from "./page";
+
+// ChatGPT resumes an interrupted answer within seconds when the connection comes back.
+export const RECOVERY_WAIT = 20_000;
 
 export interface SignalWatcher {
   // Called once the user's prompt shows as sent: the next answer means the site works.
@@ -9,23 +13,48 @@ export interface SignalWatcher {
 }
 
 // Each element is reported once, when it appears or is marked, so a message the site
-// keeps on screen is not reported again and again.
+// keeps on screen is not reported again and again. A recovery message is reported only
+// if it still shows after RECOVERY_WAIT.
 export function watchSignals(
   site: Site,
   report: (message: SignalMessage) => void,
   now: () => number,
 ): SignalWatcher {
   const reported = new WeakSet<Element>();
+  const waiting = new Map<Element, ReturnType<typeof setTimeout>>();
   let answersBefore: Set<Element> | undefined;
+
+  // Offline, every site fails to send: that is the user's network, not the site.
+  const counts = (signal: PageSignal) => signal.kind !== "error" || navigator.onLine;
+
+  const confirm = (element: Element) => {
+    waiting.delete(element);
+    if (element.isConnected && isVisible(element) && navigator.onLine) {
+      report({ type: "pageSignal", signal: { kind: "error" } });
+    }
+  };
+
+  // The marker and its message are nested elements of one notice: one timer for both.
+  const wait = (element: Element) => {
+    const known = [...waiting.keys()].some((o) => o.contains(element) || element.contains(o));
+    if (known) return;
+    const timer = setTimeout(() => {
+      confirm(element);
+    }, RECOVERY_WAIT);
+    waiting.set(element, timer);
+  };
 
   const onRecords = (records: MutationRecord[]) => {
     const sent = new Set<string>();
-    for (const { element, signal } of signalsIn(site, records, now())) {
+    for (const { element, signal, recovering } of signalsIn(site, records, now())) {
       if (reported.has(element)) continue;
       reported.add(element);
-      // Offline, every site fails to send: that is the user's network, not the site.
       const key = JSON.stringify(signal);
-      if ((signal.kind === "error" && !navigator.onLine) || sent.has(key)) continue;
+      if (!counts(signal) || sent.has(key)) continue;
+      if (recovering) {
+        wait(element);
+        continue;
+      }
       sent.add(key);
       report({ type: "pageSignal", signal });
     }
@@ -49,6 +78,8 @@ export function watchSignals(
     },
     stop() {
       observer.disconnect();
+      for (const timer of waiting.values()) clearTimeout(timer);
+      waiting.clear();
     },
   };
 }

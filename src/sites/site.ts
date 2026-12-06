@@ -21,6 +21,8 @@ export interface Site {
   conversation: readonly string[];
   answerText: readonly string[];
   errorMarkers: readonly string[];
+  // Shown while the site retries on its own: an error only if it stays.
+  recoveryMarkers: readonly string[];
   markerAttributes: readonly string[];
   notices: readonly NoticePattern[];
 }

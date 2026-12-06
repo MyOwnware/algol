@@ -17,6 +17,7 @@ export const gemini: Site = {
   answerText: ["message-content"],
   // The snack bar with "Learn more" and "Send feedback"; the plain one also says "Copied".
   errorMarkers: ["bard-multi-action-snack-bar"],
+  recoveryMarkers: [],
   markerAttributes: [],
   notices: [
     { kind: "ignore", match: /^You've reached your limit for chats with files\b/i },

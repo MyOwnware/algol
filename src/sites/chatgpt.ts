@@ -1,8 +1,10 @@
 import type { Site } from "./site";
 
 // Verified on the signed-out page on 2026-12-05, offline and with a blocked request: the
-// answer text, the recovery marker and its two messages. The signed-in app's selectors
-// and the other notices come from OpenAI's help centre and user reports and are UNVERIFIED.
+// answer text, the recovery marker and its two messages. Verified signed in on 2026-12-06
+// with a blocked request: the connection recovery status and its message. The signed-in
+// app's answer and the other notices come from OpenAI's help centre and user reports and
+// are UNVERIFIED.
 export const chatgpt: Site = {
   service: "chatgpt",
   origin: "https://chatgpt.com",
@@ -22,12 +24,15 @@ export const chatgpt: Site = {
   ],
   // "stalled" comes first and only says the answer is slow to start.
   errorMarkers: ['[data-conversation-recovery-status="failed"]'],
+  // Signed in, ChatGPT says the connection was interrupted and waits to resume.
+  recoveryMarkers: ['[role="status"] .text-chatgpt-recovery'],
   markerAttributes: ["data-conversation-recovery-status"],
   notices: [
     { kind: "ignore", match: /^There was a problem preparing your chat\b/i },
     { kind: "ignore", match: /^(We detect suspicious activity|Unusual activity detected)\b/i },
     { kind: "ignore", match: /^You've reached the maximum length for this conversation\b/i },
     { kind: "error", match: /^(Chat stopped unexpectedly|Unable to connect)$/i },
+    { kind: "recovering", match: /^Connection interrupted\. Waiting for the complete answer\b/i },
     { kind: "error", match: /^Something went wrong\.?$/i },
     { kind: "error", match: /^A network error occurred\.?$/i },
     { kind: "error", match: /^An error occurred while connecting to the websocket\.?$/i },

@@ -21,6 +21,7 @@ export const claude: Site = {
     '[data-cds="UserMessage"][data-state="failed"]',
     '[data-testid="failed-send-retry"]',
   ],
+  recoveryMarkers: [],
   markerAttributes: ["data-state"],
   notices: [
     { kind: "ignore", match: /^Your message will exceed the length limit for this chat\b/i },

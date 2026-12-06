@@ -98,6 +98,24 @@ for (const [site, name, service] of [
   });
 }
 
+// Playwright's clock only reaches the page's own scripts, not the content script, so this
+// waits the real 20 seconds.
+test("ChatGPT signed in: an interrupted connection that stays shows the pill", async () => {
+  test.setTimeout(60_000);
+  const signedIn = siteCase("ChatGPT");
+  const opened = await openOk(signedIn, signalFixture("chatgpt-recovery"));
+  const { launched, page } = opened;
+  await showNotice(page);
+  await page.waitForTimeout(15_000);
+  expect(await signals(launched.worker)).toBeUndefined();
+  await expect(pill(page)).toHaveCount(0);
+
+  await expect(pill(page)).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => badge(launched.worker)).toBe("1");
+  expectClean(opened);
+  await launched.context.close();
+});
+
 test("no status page answers: a page error alone shows the pill and Slow", async () => {
   const opened = await open(claude, {}, withNotice(claude, signalFixture("claude-error")));
   const { launched, page } = opened;

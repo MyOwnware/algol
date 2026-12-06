@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServiceId } from "@/core/services";
 import type { SignalMessage } from "@/signals/answer";
-import { watchSignals, type SignalWatcher } from "@/signals/watch";
+import { RECOVERY_WAIT, watchSignals, type SignalWatcher } from "@/signals/watch";
 import { sites, type Site } from "@/sites/site";
 
 // Saturday 5 December 2026, 14:00 in the test's own time zone.
@@ -72,6 +72,79 @@ describe.each([
     watch(service);
     add(fixture(name));
     await flush();
+    expect(report).not.toHaveBeenCalled();
+  });
+});
+
+describe("ChatGPT's interrupted connection, signed in", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is an error once it has stayed for 20 seconds, reported once", async () => {
+    watch("chatgpt");
+    add(fixture("chatgpt-recovery"));
+    await vi.advanceTimersByTimeAsync(RECOVERY_WAIT - 1);
+    expect(report).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(report.mock.calls).toEqual([[ERROR]]);
+  });
+
+  it("is nothing when the connection recovers sooner", async () => {
+    watch("chatgpt");
+    const holder = add(fixture("chatgpt-recovery"));
+    await vi.advanceTimersByTimeAsync(5_000);
+    holder.remove();
+    await vi.advanceTimersByTimeAsync(RECOVERY_WAIT);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it("is nothing when it is hidden by then", async () => {
+    watch("chatgpt");
+    const holder = add(fixture("chatgpt-recovery"));
+    await vi.advanceTimersByTimeAsync(5_000);
+    holder.style.display = "none";
+    await vi.advanceTimersByTimeAsync(RECOVERY_WAIT);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["when it appears", 0],
+    ["20 seconds later", RECOVERY_WAIT - 1],
+  ])("is nothing while the browser is offline %s", async (_, offlineAfter) => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(offlineAfter > 0);
+    watch("chatgpt");
+    add(fixture("chatgpt-recovery"));
+    await vi.advanceTimersByTimeAsync(offlineAfter);
+    online.mockReturnValue(false);
+    await vi.advanceTimersByTimeAsync(RECOVERY_WAIT);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it("is nothing when it never shows", async () => {
+    watch("chatgpt");
+    add(`<div style="display: none">${fixture("chatgpt-recovery")}</div>`);
+    await vi.advanceTimersByTimeAsync(RECOVERY_WAIT);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it("is found by its message alone when the marker's class changes", async () => {
+    watch("chatgpt");
+    add(fixture("chatgpt-recovery").replace("text-chatgpt-recovery", "lorem"));
+    await vi.advanceTimersByTimeAsync(RECOVERY_WAIT);
+    expect(report.mock.calls).toEqual([[ERROR]]);
+  });
+
+  it("is forgotten when the watcher stops", async () => {
+    const stop = watch("chatgpt");
+    add(fixture("chatgpt-recovery"));
+    await vi.advanceTimersByTimeAsync(5_000);
+    stop.stop();
+    await vi.advanceTimersByTimeAsync(RECOVERY_WAIT);
     expect(report).not.toHaveBeenCalled();
   });
 });
