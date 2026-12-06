@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { answerDraft } from "@/rescue/answer";
-import { deleteTabDrafts } from "@/rescue/store";
+import { DEFAULT_SETTINGS, settingsItem } from "@/core/settings";
+import { deleteAllDrafts, deleteTabDrafts } from "@/rescue/store";
 
 const CHATGPT = { url: "https://chatgpt.com/c/1", tab: { id: 7 } };
 const CLAUDE = { url: "https://claude.ai/new", tab: { id: 7 } };
@@ -21,6 +22,20 @@ describe("answerDraft", () => {
       "draft:chatgpt:7": { text: "hello", savedAt: 1000 },
     });
     expect(await fakeBrowser.storage.local.get(null)).toEqual({});
+  });
+
+  it("saves nothing while prompt rescue is off", async () => {
+    await settingsItem.setValue({ ...DEFAULT_SETTINGS, rescue: false });
+    await answerDraft({ type: "saveDraft", text: "hello" }, CHATGPT, 1000);
+    expect(await session()).toEqual({});
+  });
+
+  it("deletes every draft, and nothing else in session storage", async () => {
+    await answerDraft({ type: "saveDraft", text: "hello" }, CHATGPT, 1000);
+    await answerDraft({ type: "saveDraft", text: "hi" }, { ...CLAUDE, tab: { id: 9 } }, 1000);
+    await fakeBrowser.storage.session.set({ "transfer:3": { text: "moved" } });
+    await deleteAllDrafts();
+    expect(await session()).toEqual({ "transfer:3": { text: "moved" } });
   });
 
   it("caps a long draft at 100,000 characters without an error", async () => {

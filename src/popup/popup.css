@@ -98,7 +98,7 @@ svg {
   font-weight: 600;
 }
 
-.refresh {
+.icon-button {
   display: grid;
   place-items: center;
   width: 40px;
@@ -110,12 +110,12 @@ svg {
   cursor: pointer;
 }
 
-.refresh:hover:not(:disabled) {
+.icon-button:hover:not(:disabled) {
   background: var(--avatar);
   color: var(--text);
 }
 
-.refresh:disabled {
+.icon-button:disabled {
   cursor: default;
 }
 

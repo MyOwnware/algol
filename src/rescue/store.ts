@@ -30,3 +30,9 @@ export async function deleteDraft(service: ServiceId, tabId: number): Promise<vo
 export async function deleteTabDrafts(tabId: number): Promise<void> {
   await storage.removeItems(sites.map((site) => draftKey(site.service, tabId)));
 }
+
+export async function deleteAllDrafts(): Promise<void> {
+  const session = await storage.snapshot("session");
+  const keys = Object.keys(session).filter((key) => key.startsWith("draft:"));
+  await storage.removeItems(keys.map((key) => `session:${key}` as const));
+}

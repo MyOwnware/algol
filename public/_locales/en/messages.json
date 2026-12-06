@@ -412,5 +412,187 @@
         "example": "45"
       }
     }
+  },
+  "settings": {
+    "message": "Settings",
+    "description": "Button in the popup header, and the title of the settings page."
+  },
+  "navServices": {
+    "message": "Services",
+    "description": "Settings page section: the AIs, their order and how often their status is checked."
+  },
+  "navShortcut": {
+    "message": "Shortcut",
+    "description": "Settings page section: the keyboard shortcut that moves the prompt."
+  },
+  "navRescue": {
+    "message": "Prompt rescue",
+    "description": "Settings page section: saving the unsent prompt."
+  },
+  "navDetection": {
+    "message": "Chat page detection",
+    "description": "Settings page section: noticing errors and usage limits on chat pages."
+  },
+  "navPrivacy": {
+    "message": "Privacy",
+    "description": "Settings page section: what Algol stores and contacts."
+  },
+  "servicesHint": {
+    "message": "Pinned AIs set the toolbar badge. Their order is the failover order: Algol moves your prompt to the first one that works.",
+    "description": "Settings page, above the list of AIs."
+  },
+  "feedYes": {
+    "message": "status feed",
+    "description": "Settings page: this AI has an official status feed Algol reads."
+  },
+  "feedNo": {
+    "message": "no feed",
+    "description": "Settings page: this AI has no status feed Algol can read."
+  },
+  "pinned": {
+    "message": "Pinned",
+    "description": "Settings page: the checkbox that pins an AI."
+  },
+  "pinService": {
+    "message": "Pin $SERVICE$",
+    "description": "Settings page: accessible name of the checkbox that pins an AI.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "moveUp": {
+    "message": "Move $SERVICE$ up",
+    "description": "Settings page: button that moves an AI one place up.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "moveDown": {
+    "message": "Move $SERVICE$ down",
+    "description": "Settings page: button that moves an AI one place down.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "lastPinned": {
+    "message": "Keep at least one AI pinned.",
+    "description": "Settings page: shown when the user tries to unpin the last pinned AI."
+  },
+  "checkEvery": {
+    "message": "Check status every",
+    "description": "Settings page: label of the status check interval."
+  },
+  "minutes": {
+    "message": "$COUNT$ minutes",
+    "description": "Settings page: a status check interval.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "shortcutCurrent": {
+    "message": "Move your prompt to the next working AI:",
+    "description": "Settings page: before the current keyboard shortcut."
+  },
+  "shortcutNone": {
+    "message": "no shortcut set",
+    "description": "Settings page: the switch command has no shortcut."
+  },
+  "shortcutChange": {
+    "message": "Change shortcut",
+    "description": "Settings page, Chrome: button that opens the browser's shortcut settings."
+  },
+  "shortcutFirefox": {
+    "message": "To change it, open about:addons, click ⚙ and choose Manage Extension Shortcuts.",
+    "description": "Settings page, Firefox: where to change the shortcut."
+  },
+  "rescueLabel": {
+    "message": "Save what I type so I can restore it",
+    "description": "Settings page: the prompt rescue checkbox."
+  },
+  "rescueHint": {
+    "message": "Off: Algol saves nothing you type and deletes the prompts it kept. Moving a prompt to another AI still works.",
+    "description": "Settings page, under the prompt rescue checkbox."
+  },
+  "detectionLabel": {
+    "message": "Notice errors and usage limits on chat pages",
+    "description": "Settings page: the chat page detection checkbox."
+  },
+  "detectionHint": {
+    "message": "Off: Algol reads no messages on chat pages and forgets what it noticed. The official status pages still count.",
+    "description": "Settings page, under the chat page detection checkbox."
+  },
+  "privacyIntro": {
+    "message": "No account, no analytics, no server. Algol only contacts these official status pages:",
+    "description": "Settings page, privacy section."
+  },
+  "storedLocalTitle": {
+    "message": "Kept on this device",
+    "description": "Settings page, privacy section: what is in local storage."
+  },
+  "storedLocalText": {
+    "message": "Your settings, the last status of each AI, and the errors and limits noticed on chat pages.",
+    "description": "Settings page, privacy section."
+  },
+  "storedSessionTitle": {
+    "message": "Kept until the browser closes",
+    "description": "Settings page, privacy section: what is in session storage."
+  },
+  "storedSessionText": {
+    "message": "Your unsent prompt, and a prompt you move to another AI.",
+    "description": "Settings page, privacy section."
+  },
+  "neverSentTitle": {
+    "message": "Never sent anywhere",
+    "description": "Settings page, privacy section."
+  },
+  "neverSentText": {
+    "message": "Nothing Algol keeps leaves your browser. It never stores your chats.",
+    "description": "Settings page, privacy section."
+  },
+  "viewSource": {
+    "message": "View source on GitHub",
+    "description": "Settings page: link to the source code."
+  },
+  "resetAll": {
+    "message": "Reset everything",
+    "description": "Settings page: button that deletes everything Algol keeps."
+  },
+  "resetQuestion": {
+    "message": "Delete everything Algol keeps and restore the default settings?",
+    "description": "Settings page: confirmation before resetting everything."
+  },
+  "resetYes": {
+    "message": "Reset",
+    "description": "Settings page: confirms resetting everything."
+  },
+  "resetCancel": {
+    "message": "Cancel",
+    "description": "Settings page: cancels resetting everything."
+  },
+  "resetDone": {
+    "message": "Everything was reset.",
+    "description": "Settings page: shown after resetting everything."
+  },
+  "optionsFooter": {
+    "message": "Version $VERSION$ · GPL-3.0",
+    "description": "Settings page footer.",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.1.0"
+      }
+    }
   }
 }

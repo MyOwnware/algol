@@ -1,11 +1,13 @@
 import type { Message } from "@/core/messages";
+import { settingsItem } from "@/core/settings";
 import { siteForUrl } from "@/sites/site";
 import { activeSignals, afterAnswer, pageSignalsItem, withSignal, type PageSignals } from "./store";
 
 export type SignalMessage = Extract<Message, { type: "pageSignal" | "answered" }>;
 
 // The service comes from the sender's page, never from the message, so a page can only
-// report about its own site. Returns the signals as stored, or undefined when ignored.
+// report about its own site. Returns the signals as stored, or undefined when ignored,
+// as a signal is while the user has turned detection off.
 export async function answerSignal(
   message: SignalMessage,
   sender: { url?: string; tab?: { id?: number } },
@@ -13,6 +15,7 @@ export async function answerSignal(
 ): Promise<PageSignals | undefined> {
   const site = siteForUrl(sender.url);
   if (site === undefined || sender.tab?.id === undefined) return undefined;
+  if (message.type === "pageSignal" && !(await settingsItem.getValue()).detection) return undefined;
   const signals = await pageSignalsItem.getValue();
   const next =
     message.type === "pageSignal"

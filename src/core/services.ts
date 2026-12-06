@@ -99,3 +99,11 @@ export function hasFeed(id: ServiceId): boolean {
 export function serviceName(id: ServiceId): string {
   return services.find((service) => service.id === id)?.name ?? id;
 }
+
+// The only hosts Algol contacts on its own.
+export function statusHosts(): string[] {
+  const hosts = services.flatMap((service) =>
+    service.feed ? [new URL(service.feed.url).host] : [],
+  );
+  return [...new Set(hosts)];
+}

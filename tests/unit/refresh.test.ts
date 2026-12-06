@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import { settingsItem } from "@/core/settings";
+import { DEFAULT_SETTINGS, settingsItem } from "@/core/settings";
 import { pageSignalsItem } from "@/signals/store";
 import { statusCacheItem } from "@/status/cache";
 import type { FetchOutcome } from "@/status/fetch";
@@ -16,7 +16,7 @@ beforeEach(() => {
 
 describe("refreshStatus", () => {
   it("polls, saves the cache and returns the badge for the pinned services", async () => {
-    await settingsItem.setValue({ refreshMinutes: 5, pinned: ["claude"] });
+    await settingsItem.setValue({ ...DEFAULT_SETTINGS, pinned: ["claude"] });
     const fetcher = (): Promise<FetchOutcome> =>
       Promise.resolve({ ok: true, result: { status: "down" } });
 
@@ -30,7 +30,7 @@ describe("refreshStatus", () => {
 
 describe("currentBadge", () => {
   it("counts an AI whose page showed an error as slow, and a limit not at all", async () => {
-    await settingsItem.setValue({ refreshMinutes: 5, pinned: ["claude", "chatgpt"] });
+    await settingsItem.setValue({ ...DEFAULT_SETTINGS, pinned: ["claude", "chatgpt"] });
     const ok = { status: "ok" as const, fetchedAt: NOW, failures: 0 };
     await statusCacheItem.setValue({ claude: ok, chatgpt: ok });
     await pageSignalsItem.setValue({

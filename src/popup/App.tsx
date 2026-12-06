@@ -114,6 +114,7 @@ export function App({ requestRefresh = () => sendMessage({ type: "refresh" }) }:
       refreshing={refreshing}
       refreshFailed={refreshFailed}
       onRefresh={() => void refresh()}
+      onSettings={() => void browser.runtime.openOptionsPage()}
       prompt={prompt}
       shortcut={shortcut}
     />

@@ -27,7 +27,13 @@ function modelOf(cache: StatusCache, online = true): PopupModel {
 
 function renderPopup(model: PopupModel, refreshing = false, onRefresh = vi.fn()) {
   render(
-    <Popup model={model} refreshing={refreshing} refreshFailed={false} onRefresh={onRefresh} />,
+    <Popup
+      model={model}
+      refreshing={refreshing}
+      refreshFailed={false}
+      onRefresh={onRefresh}
+      onSettings={vi.fn()}
+    />,
   );
   return onRefresh;
 }
@@ -112,6 +118,7 @@ describe("Popup", () => {
         refreshing={false}
         refreshFailed={false}
         onRefresh={vi.fn()}
+        onSettings={vi.fn()}
       />,
     );
     expect(screen.getByText("No status feeds for your pinned AIs")).toBeTruthy();
@@ -127,9 +134,25 @@ describe("Popup", () => {
         refreshing={false}
         refreshFailed={false}
         onRefresh={vi.fn()}
+        onSettings={vi.fn()}
       />,
     );
     expect(screen.queryByText("Others")).toBeNull();
+  });
+
+  it("opens the settings from a labelled button", () => {
+    const onSettings = vi.fn();
+    render(
+      <Popup
+        model={modelOf(cacheOf("ok"))}
+        refreshing={false}
+        refreshFailed={false}
+        onRefresh={vi.fn()}
+        onSettings={onSettings}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(onSettings).toHaveBeenCalledOnce();
   });
 
   it("has a labelled refresh button that calls back", () => {

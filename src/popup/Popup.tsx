@@ -16,15 +16,16 @@ interface PopupProps {
   refreshing: boolean;
   refreshFailed: boolean;
   onRefresh: () => void;
+  onSettings: () => void;
   prompt?: PromptCardProps;
   shortcut?: string[];
 }
 
 export function Popup(props: PopupProps) {
-  const { model, refreshing, refreshFailed, onRefresh, prompt, shortcut } = props;
+  const { model, refreshing, refreshFailed, onRefresh, onSettings, prompt, shortcut } = props;
   return (
     <main class="popup">
-      <Header refreshing={refreshing} onRefresh={onRefresh} />
+      <Header refreshing={refreshing} onRefresh={onRefresh} onSettings={onSettings} />
       <SummaryCard summary={model.summary} checked={model.checked} />
       {model.offline && <p class="notice">{t({ key: "offline" })}</p>}
       {refreshFailed && (
@@ -40,8 +41,13 @@ export function Popup(props: PopupProps) {
   );
 }
 
-function Header({ refreshing, onRefresh }: Pick<PopupProps, "refreshing" | "onRefresh">) {
+function Header({
+  refreshing,
+  onRefresh,
+  onSettings,
+}: Pick<PopupProps, "refreshing" | "onRefresh" | "onSettings">) {
   const label = t({ key: "refreshNow" });
+  const settings = t({ key: "settings" });
   return (
     <header class="header">
       <span class="mark" aria-hidden="true">
@@ -52,7 +58,7 @@ function Header({ refreshing, onRefresh }: Pick<PopupProps, "refreshing" | "onRe
       <h1 class="brand">{t({ key: "extName" })}</h1>
       <button
         type="button"
-        class={refreshing ? "refresh spinning" : "refresh"}
+        class={refreshing ? "icon-button spinning" : "icon-button"}
         aria-label={label}
         title={label}
         disabled={refreshing}
@@ -60,6 +66,19 @@ function Header({ refreshing, onRefresh }: Pick<PopupProps, "refreshing" | "onRe
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label={settings}
+        title={settings}
+        onClick={onSettings}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h10m4 0h2M4 17h4m4 0h8" />
+          <circle cx="16" cy="7" r="2" />
+          <circle cx="10" cy="17" r="2" />
         </svg>
       </button>
     </header>
