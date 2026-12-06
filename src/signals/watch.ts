@@ -1,3 +1,4 @@
+import { findPromptBox } from "@/rescue/page";
 import type { Site } from "@/sites/site";
 import type { SignalMessage } from "./answer";
 import type { PageSignal } from "./notice";
@@ -5,6 +6,12 @@ import { isVisible, signalsIn } from "./page";
 
 // ChatGPT resumes an interrupted answer within seconds when the connection comes back.
 export const RECOVERY_WAIT = 20_000;
+// The sites render the conversation's history after load. Its old answers and old failed
+// messages are not news: watching starts once the prompt box is there and the page has
+// been quiet this long.
+export const PAGE_SETTLE = 1_000;
+// A page that never falls quiet is watched anyway after this.
+export const PAGE_SETTLE_LIMIT = 10_000;
 
 export interface SignalWatcher {
   // Called once the user's prompt shows as sent: the next answer means the site works.
@@ -23,6 +30,22 @@ export function watchSignals(
   const reported = new WeakSet<Element>();
   const waiting = new Map<Element, ReturnType<typeof setTimeout>>();
   let answersBefore: Set<Element> | undefined;
+  let settled = false;
+  let quiet: ReturnType<typeof setTimeout> | undefined;
+  const limit = setTimeout(() => {
+    settle();
+  }, PAGE_SETTLE_LIMIT);
+
+  const settle = () => {
+    if (findPromptBox(site) === undefined) return;
+    settled = true;
+    clearTimeout(quiet);
+    clearTimeout(limit);
+  };
+  const waitForQuiet = () => {
+    clearTimeout(quiet);
+    quiet = setTimeout(settle, PAGE_SETTLE);
+  };
 
   // Offline, every site fails to send: that is the user's network, not the site.
   const counts = (signal: PageSignal) => signal.kind !== "error" || navigator.onLine;
@@ -45,6 +68,15 @@ export function watchSignals(
   };
 
   const onRecords = (records: MutationRecord[]) => {
+    if (settled) findSignals(records);
+    else if (records.some(isPageChange)) waitForQuiet();
+    if (answersBefore && hasNewAnswer(site, answersBefore)) {
+      answersBefore = undefined;
+      report({ type: "answered" });
+    }
+  };
+
+  const findSignals = (records: MutationRecord[]) => {
     const sent = new Set<string>();
     for (const { element, signal, recovering } of signalsIn(site, records, now())) {
       if (reported.has(element)) continue;
@@ -58,13 +90,10 @@ export function watchSignals(
       sent.add(key);
       report({ type: "pageSignal", signal });
     }
-    if (answersBefore && hasNewAnswer(site, answersBefore)) {
-      answersBefore = undefined;
-      report({ type: "answered" });
-    }
   };
 
   const observer = new MutationObserver(onRecords);
+  waitForQuiet();
   const attributes = site.markerAttributes.length > 0;
   observer.observe(document.body, {
     childList: true,
@@ -78,10 +107,18 @@ export function watchSignals(
     },
     stop() {
       observer.disconnect();
+      clearTimeout(quiet);
+      clearTimeout(limit);
       for (const timer of waiting.values()) clearTimeout(timer);
       waiting.clear();
     },
   };
+}
+
+// Algol's own pill and notices do not make the page busy.
+function isPageChange({ target }: MutationRecord): boolean {
+  const element = target instanceof Element ? target : target.parentElement;
+  return element?.closest("algol-dock") == null;
 }
 
 function answers(site: Site): Element[] {

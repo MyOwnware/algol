@@ -4,7 +4,13 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServiceId } from "@/core/services";
 import type { SignalMessage } from "@/signals/answer";
-import { RECOVERY_WAIT, watchSignals, type SignalWatcher } from "@/signals/watch";
+import {
+  PAGE_SETTLE,
+  PAGE_SETTLE_LIMIT,
+  RECOVERY_WAIT,
+  watchSignals,
+  type SignalWatcher,
+} from "@/signals/watch";
 import { sites, type Site } from "@/sites/site";
 
 // Saturday 5 December 2026, 14:00 in the test's own time zone.
@@ -32,15 +38,30 @@ function add(html: string): HTMLElement {
 }
 
 // MutationObserver callbacks run as a microtask after the change.
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => vi.advanceTimersByTimeAsync(0);
 
-function watch(service: ServiceId): SignalWatcher {
+const PROMPT_BOXES: Record<ServiceId, string> = {
+  claude: '<div data-testid="chat-input" contenteditable="true"></div>',
+  chatgpt: '<textarea name="prompt"></textarea>',
+  gemini: '<rich-textarea><div class="ql-editor" contenteditable="true"></div></rich-textarea>',
+} as Record<ServiceId, string>;
+
+function start(service: ServiceId): SignalWatcher {
   watcher = watchSignals(siteOf(service), report, () => NOW);
   return watcher;
 }
 
+// The page has its prompt box and has settled: what comes next is news.
+async function watch(service: ServiceId): Promise<SignalWatcher> {
+  add(PROMPT_BOXES[service]);
+  const started = start(service);
+  await vi.advanceTimersByTimeAsync(PAGE_SETTLE);
+  return started;
+}
+
 // happy-dom has no layout: elements get a size, and screen-reader-only text is 1 px.
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   report = vi.fn();
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     const size = this.closest(".sr-only") ? 1 : 100;
@@ -51,6 +72,7 @@ beforeEach(() => {
 afterEach(() => {
   watcher?.stop();
   watcher = undefined;
+  vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });
@@ -61,7 +83,7 @@ describe.each([
   ["gemini", "gemini-error"],
 ] as const)("on %s, the captured error", (service, name) => {
   it("is reported once", async () => {
-    watch(service);
+    await watch(service);
     add(fixture(name));
     await flush();
     expect(report.mock.calls).toEqual([[ERROR]]);
@@ -69,7 +91,7 @@ describe.each([
 
   it("is not reported while the browser is offline", async () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    watch(service);
+    await watch(service);
     add(fixture(name));
     await flush();
     expect(report).not.toHaveBeenCalled();
@@ -77,16 +99,8 @@ describe.each([
 });
 
 describe("ChatGPT's interrupted connection, signed in", () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it("is an error once it has stayed for 20 seconds, reported once", async () => {
-    watch("chatgpt");
+    await watch("chatgpt");
     add(fixture("chatgpt-recovery"));
     await vi.advanceTimersByTimeAsync(RECOVERY_WAIT - 1);
     expect(report).not.toHaveBeenCalled();
@@ -95,7 +109,7 @@ describe("ChatGPT's interrupted connection, signed in", () => {
   });
 
   it("is nothing when the connection recovers sooner", async () => {
-    watch("chatgpt");
+    await watch("chatgpt");
     const holder = add(fixture("chatgpt-recovery"));
     await vi.advanceTimersByTimeAsync(5_000);
     holder.remove();
@@ -104,7 +118,7 @@ describe("ChatGPT's interrupted connection, signed in", () => {
   });
 
   it("is nothing when it is hidden by then", async () => {
-    watch("chatgpt");
+    await watch("chatgpt");
     const holder = add(fixture("chatgpt-recovery"));
     await vi.advanceTimersByTimeAsync(5_000);
     holder.style.display = "none";
@@ -117,7 +131,7 @@ describe("ChatGPT's interrupted connection, signed in", () => {
     ["20 seconds later", RECOVERY_WAIT - 1],
   ])("is nothing while the browser is offline %s", async (_, offlineAfter) => {
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(offlineAfter > 0);
-    watch("chatgpt");
+    await watch("chatgpt");
     add(fixture("chatgpt-recovery"));
     await vi.advanceTimersByTimeAsync(offlineAfter);
     online.mockReturnValue(false);
@@ -126,21 +140,21 @@ describe("ChatGPT's interrupted connection, signed in", () => {
   });
 
   it("is nothing when it never shows", async () => {
-    watch("chatgpt");
+    await watch("chatgpt");
     add(`<div style="display: none">${fixture("chatgpt-recovery")}</div>`);
     await vi.advanceTimersByTimeAsync(RECOVERY_WAIT);
     expect(report).not.toHaveBeenCalled();
   });
 
   it("is found by its message alone when the marker's class changes", async () => {
-    watch("chatgpt");
+    await watch("chatgpt");
     add(fixture("chatgpt-recovery").replace("text-chatgpt-recovery", "lorem"));
     await vi.advanceTimersByTimeAsync(RECOVERY_WAIT);
     expect(report.mock.calls).toEqual([[ERROR]]);
   });
 
   it("is forgotten when the watcher stops", async () => {
-    const stop = watch("chatgpt");
+    const stop = await watch("chatgpt");
     add(fixture("chatgpt-recovery"));
     await vi.advanceTimersByTimeAsync(5_000);
     stop.stop();
@@ -151,7 +165,7 @@ describe("ChatGPT's interrupted connection, signed in", () => {
 
 describe("structural markers", () => {
   it("find Claude's message once it is marked as failed", async () => {
-    watch("claude");
+    await watch("claude");
     const holder = add('<div data-cds="UserMessage" data-state="sending"><p>lorem</p></div>');
     await flush();
     expect(report).not.toHaveBeenCalled();
@@ -161,7 +175,7 @@ describe("structural markers", () => {
   });
 
   it("do not count ChatGPT's stalled answer, only the failure after it", async () => {
-    watch("chatgpt");
+    await watch("chatgpt");
     const holder = add(fixture("chatgpt-stalled"));
     await flush();
     expect(report).not.toHaveBeenCalled();
@@ -173,7 +187,7 @@ describe("structural markers", () => {
   });
 
   it("report a message the site keeps on screen only once", async () => {
-    watch("chatgpt");
+    await watch("chatgpt");
     const holder = add(fixture("chatgpt-error"));
     await flush();
     holder.querySelector('[role="status"]')?.append(document.createElement("span"));
@@ -182,7 +196,7 @@ describe("structural markers", () => {
   });
 
   it("ignore Gemini's plain snack bar", async () => {
-    watch("gemini");
+    await watch("gemini");
     add("<mat-snack-bar-container><div>Copied to clipboard</div></mat-snack-bar-container>");
     await flush();
     expect(report).not.toHaveBeenCalled();
@@ -191,14 +205,14 @@ describe("structural markers", () => {
 
 describe("notices", () => {
   it("find a known message the site adds", async () => {
-    watch("chatgpt");
+    await watch("chatgpt");
     add("<div><p>Something went wrong.</p></div>");
     await flush();
     expect(report.mock.calls).toEqual([[ERROR]]);
   });
 
   it("read a limit split across elements, with its reset time", async () => {
-    watch("claude");
+    await watch("claude");
     add("<div><span>5-hour limit reached</span> <span>∙</span> <span>resets 3:00 PM</span></div>");
     await flush();
     const resetAt = new Date(2026, 11, 5, 15, 0).getTime();
@@ -208,7 +222,7 @@ describe("notices", () => {
   });
 
   it("find a message that replaces the text of an element", async () => {
-    watch("claude");
+    await watch("claude");
     const holder = add("<p>lorem</p>");
     await flush();
     const text = holder.querySelector("p")?.firstChild;
@@ -219,7 +233,7 @@ describe("notices", () => {
 
   it("report a limit even while offline", async () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    watch("gemini");
+    await watch("gemini");
     add("<div>You've reached your usage limit</div>");
     await flush();
     expect(report.mock.calls).toEqual([[{ type: "pageSignal", signal: { kind: "limit" } }]]);
@@ -227,6 +241,10 @@ describe("notices", () => {
 
   it.each([
     ["the answer", fixture("chatgpt-answer").replace(">lorem<", ">Something went wrong.<")],
+    [
+      "the signed-in answer",
+      fixture("chatgpt-answer-signed-in").replace(">lorem<", ">Something went wrong.<"),
+    ],
     [
       "the user's message",
       '<div data-user-message-bubble="true"><p>Something went wrong.</p></div>',
@@ -243,7 +261,7 @@ describe("notices", () => {
       "<div><p>There was a problem preparing your chat.</p></div>",
     ],
   ])("never come from %s", async (_, html) => {
-    watch("chatgpt");
+    await watch("chatgpt");
     add(html);
     await flush();
     expect(report).not.toHaveBeenCalled();
@@ -254,9 +272,10 @@ describe("expectAnswer", () => {
   it.each([
     ["claude", "claude-answer"],
     ["chatgpt", "chatgpt-answer"],
+    ["chatgpt", "chatgpt-answer-signed-in"],
     ["gemini", "gemini-answer"],
-  ] as const)("on %s, reports the next answer once", async (service, name) => {
-    watch(service).expectAnswer();
+  ] as const)("on %s, reports the next answer %s once", async (service, name) => {
+    (await watch(service)).expectAnswer();
     add(fixture(name));
     await flush();
     add(fixture(name));
@@ -265,7 +284,7 @@ describe("expectAnswer", () => {
   });
 
   it("waits for the answer's first words", async () => {
-    watch("gemini").expectAnswer();
+    (await watch("gemini")).expectAnswer();
     const holder = add(fixture("gemini-answer").replace(">lorem<", "><"));
     await flush();
     expect(report).not.toHaveBeenCalled();
@@ -276,12 +295,81 @@ describe("expectAnswer", () => {
 
   it("does not count answers that were there before, or any answer without a sent prompt", async () => {
     add(fixture("claude-answer"));
-    const signals = watch("claude");
+    const signals = await watch("claude");
     add(fixture("claude-answer"));
     await flush();
     signals.expectAnswer();
     add("<p>lorem</p>");
     await flush();
     expect(report).not.toHaveBeenCalled();
+  });
+});
+
+describe("the history rendered after load", () => {
+  it.each([
+    ["claude", "claude-error"],
+    ["chatgpt", "chatgpt-error"],
+    ["chatgpt", "chatgpt-recovery"],
+    ["gemini", "gemini-error"],
+  ] as const)("on %s, %s is not news", async (service, name) => {
+    add(PROMPT_BOXES[service]);
+    start(service);
+    add(fixture(name));
+    await vi.advanceTimersByTimeAsync(PAGE_SETTLE + RECOVERY_WAIT);
+    expect(report).not.toHaveBeenCalled();
+    add(fixture(name));
+    await flush();
+    await vi.advanceTimersByTimeAsync(RECOVERY_WAIT);
+    expect(report.mock.calls).toEqual([[ERROR]]);
+  });
+
+  it("keeps the page settling while it changes", async () => {
+    add(PROMPT_BOXES.chatgpt);
+    start("chatgpt");
+    for (let i = 0; i < 3; i++) {
+      await vi.advanceTimersByTimeAsync(PAGE_SETTLE - 100);
+      add("<p>lorem</p>");
+    }
+    await vi.advanceTimersByTimeAsync(PAGE_SETTLE - 100);
+    add("<p>Something went wrong.</p>");
+    await flush();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it("waits for the prompt box", async () => {
+    start("chatgpt");
+    await vi.advanceTimersByTimeAsync(PAGE_SETTLE * 2);
+    add("<p>Something went wrong.</p>");
+    await flush();
+    expect(report).not.toHaveBeenCalled();
+    add(PROMPT_BOXES.chatgpt);
+    await vi.advanceTimersByTimeAsync(PAGE_SETTLE);
+    add("<p>Something went wrong.</p>");
+    await flush();
+    expect(report.mock.calls).toEqual([[ERROR]]);
+  });
+
+  it("does not count Algol's own notices as the page changing", async () => {
+    add(PROMPT_BOXES.chatgpt);
+    const dock = add("<algol-dock></algol-dock>").firstElementChild;
+    start("chatgpt");
+    await vi.advanceTimersByTimeAsync(PAGE_SETTLE - 100);
+    dock?.append(document.createElement("p"));
+    await vi.advanceTimersByTimeAsync(100);
+    add("<p>Something went wrong.</p>");
+    await flush();
+    expect(report.mock.calls).toEqual([[ERROR]]);
+  });
+
+  it("watches a page that never falls quiet after a while", async () => {
+    add(PROMPT_BOXES.chatgpt);
+    start("chatgpt");
+    for (let at = 0; at < PAGE_SETTLE_LIMIT; at += PAGE_SETTLE / 2) {
+      add("<p>lorem</p>");
+      await vi.advanceTimersByTimeAsync(PAGE_SETTLE / 2);
+    }
+    add("<p>Something went wrong.</p>");
+    await flush();
+    expect(report.mock.calls).toEqual([[ERROR]]);
   });
 });

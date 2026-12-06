@@ -2,9 +2,9 @@ import type { Site } from "./site";
 
 // Verified on the signed-out page on 2026-12-05, offline and with a blocked request: the
 // answer text, the recovery marker and its two messages. Verified signed in on 2026-12-06
-// with a blocked request: the connection recovery status and its message. The signed-in
-// app's answer and the other notices come from OpenAI's help centre and user reports and
-// are UNVERIFIED.
+// with a blocked request: the connection recovery status and its message, and the answer
+// text. The other notices come from OpenAI's help centre and user reports and are
+// UNVERIFIED.
 export const chatgpt: Site = {
   service: "chatgpt",
   origin: "https://chatgpt.com",
@@ -17,9 +17,12 @@ export const chatgpt: Site = {
   ],
   userMessage: ['[data-user-message-bubble="true"]', '[data-markdown-text-tone="user-message"]'],
   conversation: ["main"],
-  // UNVERIFIED: the signed-in app's answer.
   answerText: [
+    // Signed in.
+    '[data-markdown-text-style="assistant-message"]',
+    // Signed out.
     "[data-assistant-markdown-root]",
+    // UNVERIFIED: an older signed-in layout.
     '[data-message-author-role="assistant"] .markdown',
   ],
   // "stalled" comes first and only says the answer is slow to start.
