@@ -40,6 +40,11 @@ describe(`${target} manifest`, () => {
     });
   });
 
+  it("opens the settings page in a tab", () => {
+    expect(manifest.options_ui).toEqual({ page: "options.html", open_in_tab: true });
+    expect(manifest).not.toHaveProperty("options_page");
+  });
+
   it("requests exactly the reviewed permissions", () => {
     expect(manifest.permissions).toEqual(PERMISSIONS);
   });
