@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
+import { DEFAULT_SETTINGS, settingsItem } from "@/core/settings";
 import { answerSignal, expireSignals } from "@/signals/answer";
 import {
   ERROR_LIFETIME,
@@ -109,6 +110,16 @@ describe("answerSignal", () => {
     const message = { type: "pageSignal", signal: { kind: "error" } } as const;
     expect(await answerSignal(message, sender, NOW)).toBeUndefined();
     expect(await pageSignalsItem.getValue()).toEqual({});
+  });
+});
+
+describe("answerSignal with detection off", () => {
+  it("keeps no signal, and still clears one on an answer", async () => {
+    await pageSignalsItem.setValue({ claude: { error: { seenAt: NOW } } });
+    await settingsItem.setValue({ ...DEFAULT_SETTINGS, detection: false });
+    const signal = { type: "pageSignal", signal: { kind: "limit" } } as const;
+    expect(await answerSignal(signal, CLAUDE, NOW)).toBeUndefined();
+    expect(await answerSignal({ type: "answered" }, CLAUDE, NOW)).toEqual({});
   });
 });
 

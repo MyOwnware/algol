@@ -1,11 +1,12 @@
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 import { isOwnMessage, isPromptReply, type TabMessage } from "@/core/messages";
-import { settingsItem } from "@/core/settings";
+import { DEFAULT_SETTINGS, settingsItem, type Settings } from "@/core/settings";
 import { answerDraft } from "@/rescue/answer";
-import { deleteTabDrafts } from "@/rescue/store";
+import { deleteAllDrafts, deleteTabDrafts } from "@/rescue/store";
+import { settingsEffects } from "@/settings/effects";
 import { answerSignal, expireSignals } from "@/signals/answer";
-import { nextExpiry, type PageSignals } from "@/signals/store";
+import { nextExpiry, pageSignalsItem, type PageSignals } from "@/signals/store";
 import type { Badge } from "@/status/badge";
 import { currentBadge, refreshStatus } from "@/status/refresh";
 import {
@@ -38,6 +39,10 @@ export default defineBackground({
         void answerPopup(message, sender, extensionUrl, switchActions, Date.now()).then(
           sendResponse,
         );
+      } else if (message.type === "resetAll") {
+        void resetAll().finally(() => {
+          sendResponse();
+        });
       } else if (message.type === "pageSignal" || message.type === "answered") {
         void answerSignal(message, sender, Date.now())
           .then((signals) => signals && showSignals(signals))
@@ -58,6 +63,7 @@ export default defineBackground({
       void deleteTabDrafts(tabId);
       void deleteTransfer(tabId);
     });
+    settingsItem.watch((after, before) => void applySettings(before, after));
     browser.alarms.onAlarm.addListener((alarm) => {
       if (alarm.name === ALARM) void refresh();
       if (alarm.name === SIGNALS_ALARM) void expireSignals(Date.now()).then(showSignals);
@@ -71,6 +77,29 @@ async function start(): Promise<void> {
   const { refreshMinutes } = await settingsItem.getValue();
   await browser.alarms.create(ALARM, { periodInMinutes: refreshMinutes });
   await refresh();
+}
+
+// Settings take effect at once: the options page only writes them.
+async function applySettings(before: Settings, after: Settings): Promise<void> {
+  const { alarmMinutes, badge, deleteDrafts, clearSignals } = settingsEffects(before, after);
+  if (alarmMinutes !== undefined) {
+    await browser.alarms.create(ALARM, { periodInMinutes: alarmMinutes });
+  }
+  if (deleteDrafts) await deleteAllDrafts();
+  if (clearSignals) {
+    await pageSignalsItem.setValue({});
+    await showSignals({});
+  } else if (badge) {
+    await showBadge(await currentBadge(Date.now()));
+  }
+}
+
+// Everything Algol keeps goes, and it starts again as on a fresh install.
+async function resetAll(): Promise<void> {
+  await Promise.all([browser.storage.local.clear(), browser.storage.session.clear()]);
+  await browser.alarms.clearAll();
+  await settingsItem.setValue({ ...DEFAULT_SETTINGS });
+  await start();
 }
 
 async function refresh(): Promise<void> {

@@ -16,7 +16,8 @@ export type Message =
   | { type: "readTab"; tabId: number }
   | { type: "switchTab"; tabId: number; index: number; target: ServiceId }
   | { type: "pageSignal"; signal: PageSignal }
-  | { type: "answered" };
+  | { type: "answered" }
+  | { type: "resetAll" };
 
 export interface Replies {
   refresh: undefined;
@@ -29,6 +30,7 @@ export interface Replies {
   switchTab: undefined;
   pageSignal: undefined;
   answered: undefined;
+  resetAll: undefined;
 }
 
 const BARE_TYPES = new Set([
@@ -38,6 +40,7 @@ const BARE_TYPES = new Set([
   "switch",
   "claimTransfer",
   "answered",
+  "resetAll",
 ]);
 const SIGNAL_KINDS = new Set(["error", "limit", "warning"]);
 
