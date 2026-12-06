@@ -12,6 +12,8 @@ When a chat page shows an error, a usage limit or a warning that a limit is near
 
 When you move a prompt to another AI, Algol keeps the text (up to 100,000 characters), the AI it came from and the time in session storage, for the one new tab it opens. Only that tab can take it, and taking it deletes it. If the tab does not take it, Algol deletes it after 60 seconds, or sooner when the tab closes. The text is never sent anywhere and never written to logs; it goes only into the prompt box of that tab, where nothing is sent until you press send.
 
+If you turn on alerts in Settings, Algol also stores, for each pinned AI, whether it last told you that the AI was down or back, and when, so it notifies at most once every 30 minutes. When a usage limit names its reset time, Algol sets a browser alarm for that time, named after the AI; an answer on that site cancels it. Algol also stores that it has shown the welcome page, so it opens only once.
+
 Settings has a "Reset everything" button. After you confirm, Algol deletes everything it keeps in local and session storage, including drafts, a prompt being moved, statuses and what it noticed on chat pages, puts the default settings back, and starts its status checks again.
 
 ## Network requests
@@ -27,7 +29,9 @@ Algol checks them when the browser starts or the extension is installed, then ev
 
 The popup itself makes no network requests and loads no remote fonts or images. When the active tab is ChatGPT, Claude or Gemini, the popup asks Algol's script on that page for the prompt box text, or the tab's saved draft, and shows its length and the start of it. The preview exists only while the popup is open and is never sent or logged; the popup learns no other tab's address or content. Clicking a service in the popup opens its chat page in a new tab, as any link does. The Settings page makes no network requests either; its "View source on GitHub" link opens GitHub in a new tab only when you click it. Moving a prompt opens the new-chat page of the AI you move it to, in a new tab, in the same way; the prompt is not part of that page's address.
 
-These requests carry no cookies, prompts, drafts, settings or browsing data. The status page provider can see your IP address and the request, as with any website you visit.
+These requests carry no cookies, prompts, drafts, settings or browsing data.
+
+The welcome page that opens after you install Algol, and its notifications, make no network requests. A notification is made by your browser on your device, from what Algol already stored; nothing is sent anywhere to show it. The status page provider can see your IP address and the request, as with any website you visit.
 
 ## Chat pages
 
@@ -38,6 +42,7 @@ Unless you turn off chat page detection in Settings, Algol also watches the visi
 ## Permissions
 
 - `storage`: keeps your settings, the latest status of each service, and the errors and limits noticed on chat pages on your device.
-- `alarms`: schedules the status checks.
+- `alarms`: schedules the status checks, and the notification when a usage limit resets.
+- `notifications` (optional): asked for only when you turn on an alert in Settings, so the browser can show it. You can refuse it, or remove it later in your browser's extension settings; the alerts then stay off.
 
 Algol has no host permissions. Its content script runs only on chatgpt.com, claude.ai and gemini.google.com, in the top frame of the page, to save, restore and move your prompt and to notice errors and usage limits; your browser lists this as access to those three sites. The status feeds above allow requests from any site, so reading them needs no extra permission.
