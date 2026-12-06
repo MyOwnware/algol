@@ -2,7 +2,7 @@ import { browser } from "wxt/browser";
 import { defineContentScript } from "wxt/utils/define-content-script";
 import { t } from "@/core/i18n";
 import { isTabMessage, sendMessage, type PromptReply } from "@/core/messages";
-import { settingsItem } from "@/core/settings";
+import { settingsItem, type Settings } from "@/core/settings";
 import type { DraftMessage } from "@/rescue/answer";
 import { findPromptBox, readBox } from "@/rescue/page";
 import { offerRestore } from "@/rescue/restore";
@@ -21,16 +21,18 @@ export default defineContentScript({
   async main(ctx) {
     const site = siteForUrl(location.href);
     if (site === undefined) return;
-    let settings = await settingsItem.getValue();
+    // Nothing waits for the settings before the watchers start, or early typing would be lost.
+    let settings = settingsItem.getValue();
     // With prompt rescue off, what the user types never leaves the page.
     const send = inOrder(async (message: DraftMessage) => {
-      if (ctx.isInvalid || (message.type === "saveDraft" && !settings.rescue)) return;
+      const { rescue } = await settings;
+      if (ctx.isInvalid || (message.type === "saveDraft" && !rescue)) return;
       await sendMessage(message);
     });
 
     let signals: SignalWatcher | undefined;
-    const followDetection = () => {
-      if (settings.detection && signals === undefined) {
+    const followDetection = ({ detection }: Settings) => {
+      if (detection && signals === undefined) {
         signals = watchSignals(
           site,
           (message) => {
@@ -38,15 +40,15 @@ export default defineContentScript({
           },
           Date.now,
         );
-      } else if (!settings.detection && signals !== undefined) {
+      } else if (!detection && signals !== undefined) {
         signals.stop();
         signals = undefined;
       }
     };
-    followDetection();
+    void settings.then(followDetection);
     const unwatchSettings = settingsItem.watch((next) => {
-      settings = next;
-      followDetection();
+      settings = Promise.resolve(next);
+      followDetection(next);
     });
     // Typing a new prompt answers any notice: the typing becomes the draft.
     const toast: { close?: () => void } = {};
