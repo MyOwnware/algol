@@ -100,10 +100,11 @@ function Section(props: { id: string; title: MessageKey; children: preact.Compon
 }
 
 function Services({ settings, onChange }: { settings: Settings; onChange: Change }) {
-  const [refused, setRefused] = useState<ServiceId>();
+  // A refusal is about one attempt: any other settings, saved here or elsewhere, hide it.
+  const [refused, setRefused] = useState<{ id: ServiceId; settings: Settings }>();
   const pin = (id: ServiceId, pinned: boolean) => {
     const next = setPinned(settings, id, pinned);
-    setRefused(next ? undefined : id);
+    setRefused(next ? undefined : { id, settings });
     if (next) onChange({ ...settings, ...next });
   };
   const move = (id: ServiceId, step: -1 | 1) => {
@@ -121,7 +122,7 @@ function Services({ settings, onChange }: { settings: Settings; onChange: Change
             position={index}
             last={index === settings.order.length - 1}
             pinned={settings.pinned.includes(id)}
-            refused={refused === id}
+            refused={refused?.id === id && refused.settings === settings}
             onPin={pin}
             onMove={move}
           />

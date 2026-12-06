@@ -102,6 +102,14 @@ describe("Options", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("hides the refusal once another AI is pinned", () => {
+    renderOptions({ settings: { ...DEFAULT_SETTINGS, pinned: ["gemini"] } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pin Gemini" }));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pin Claude" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("changes the check interval and both options", () => {
     const { onChange } = renderOptions();
     fireEvent.change(screen.getByRole("combobox", { name: "Check status every" }), {
@@ -182,6 +190,18 @@ describe("options App", () => {
       expect(screen.getByRole("combobox")).toHaveProperty("value", "10");
     });
     expect(screen.getByText("Alt").tagName).toBe("KBD");
+  });
+
+  it("hides the refusal when the settings change elsewhere, as after a reset", async () => {
+    await settingsItem.setValue({ ...DEFAULT_SETTINGS, pinned: ["gemini"] });
+    render(<App />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Pin Gemini" }));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    await settingsItem.setValue({ ...DEFAULT_SETTINGS });
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+    expect(screen.getByRole("checkbox", { name: "Pin Claude" })).toHaveProperty("checked", true);
   });
 
   it("asks the background to reset everything, and opens the shortcut page", async () => {
