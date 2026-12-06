@@ -20,6 +20,8 @@ afterEach(() => {
 function renderOptions(changes: Partial<OptionsProps> = {}) {
   const props: OptionsProps = {
     settings: { ...DEFAULT_SETTINGS },
+    alertsAllowed: true,
+    onAlert: vi.fn(() => Promise.resolve(true)),
     shortcut: ["Alt", "Shift", "S"],
     firefox: false,
     version: "1.2.3",
@@ -31,6 +33,9 @@ function renderOptions(changes: Partial<OptionsProps> = {}) {
   render(<Options {...props} />);
   return props;
 }
+
+const LIMIT = "Tell me when my usage limit resets";
+const OUTAGE = "Tell me when a pinned AI goes down or comes back";
 
 function rows(): string[] {
   return screen.getAllByRole("listitem").flatMap((item) => {
@@ -137,6 +142,31 @@ describe("Options", () => {
     expect(screen.queryByRole("button", { name: "Change shortcut" })).toBeNull();
   });
 
+  it("shows an alert on only while notifications are allowed", () => {
+    const settings = { ...DEFAULT_SETTINGS, limitAlerts: true };
+    renderOptions({ settings });
+    expect(screen.getByRole("checkbox", { name: LIMIT })).toHaveProperty("checked", true);
+    expect(screen.getByRole("checkbox", { name: OUTAGE })).toHaveProperty("checked", false);
+    cleanup();
+    renderOptions({ settings, alertsAllowed: false });
+    expect(screen.getByRole("checkbox", { name: LIMIT })).toHaveProperty("checked", false);
+  });
+
+  it("turns an alert on, and explains when notifications are refused", async () => {
+    const onAlert = vi.fn(() => Promise.resolve(false));
+    renderOptions({ onAlert, alertsAllowed: false });
+    fireEvent.click(screen.getByRole("checkbox", { name: OUTAGE }));
+    expect(onAlert).toHaveBeenCalledWith("outageAlerts", true);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Notifications are not allowed",
+    );
+    onAlert.mockResolvedValue(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: LIMIT }));
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+  });
+
   it("lists the status hosts and links to the source", () => {
     renderOptions();
     const privacy = within(screen.getByRole("region", { name: "Privacy" }));
@@ -171,12 +201,82 @@ describe("Options", () => {
   });
 });
 
+// The fake browser has no permissions API. Plain functions, not spies: Preact removes the
+// listeners on a timer, after the spies of a test would be restored.
+function fakePermissions() {
+  const state = { granted: false, answer: false, removed: [] as (() => void)[] };
+  const request = vi.fn(() => {
+    state.granted ||= state.answer;
+    return Promise.resolve(state.answer);
+  });
+  const listen = (listeners: (() => void)[]) => ({
+    addListener: (listener: () => void) => listeners.push(listener),
+    removeListener: () => undefined,
+  });
+  Object.assign(fakeBrowser.permissions, {
+    contains: () => Promise.resolve(state.granted),
+    request,
+    onAdded: listen([]),
+    onRemoved: listen(state.removed),
+  });
+  return {
+    state,
+    request,
+    revoke() {
+      state.granted = false;
+      for (const listener of state.removed) listener();
+    },
+  };
+}
+
+let permissions: ReturnType<typeof fakePermissions>;
+
 describe("options App", () => {
   beforeEach(() => {
     vi.spyOn(fakeBrowser.commands, "getAll").mockResolvedValue([
       { name: "switch-prompt", shortcut: "Alt+Shift+S" },
     ] as never);
     vi.spyOn(fakeBrowser.runtime, "getManifest").mockReturnValue({ version: "0.1.0" } as never);
+    permissions = fakePermissions();
+  });
+
+  it("asks for the notifications permission and saves the alert once it is granted", async () => {
+    permissions.state.answer = true;
+    render(<App />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: LIMIT }));
+    expect(permissions.request).toHaveBeenCalledWith({ permissions: ["notifications"] });
+    await waitFor(async () => {
+      expect((await settingsItem.getValue()).limitAlerts).toBe(true);
+    });
+  });
+
+  it("keeps the alert off when the permission is refused, and turns one off without asking", async () => {
+    await settingsItem.setValue({ ...DEFAULT_SETTINGS, outageAlerts: true });
+    permissions.state.granted = true;
+    render(<App />);
+    const limit = await screen.findByRole("checkbox", { name: LIMIT });
+    fireEvent.click(limit);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect((await settingsItem.getValue()).limitAlerts).toBe(false);
+    fireEvent.click(screen.getByRole("checkbox", { name: OUTAGE }));
+    await waitFor(async () => {
+      expect((await settingsItem.getValue()).outageAlerts).toBe(false);
+    });
+    expect(permissions.request).toHaveBeenCalledOnce();
+  });
+
+  it("shows the alerts off once the permission is taken back", async () => {
+    await settingsItem.setValue({ ...DEFAULT_SETTINGS, limitAlerts: true });
+    permissions.state.granted = true;
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByRole("checkbox", { name: LIMIT })).toHaveProperty("checked", true);
+    });
+    permissions.revoke();
+    await waitFor(() => {
+      expect(screen.getByRole("checkbox", { name: LIMIT })).toHaveProperty("checked", false);
+    });
+    cleanup();
   });
 
   it("saves a change at once and follows the stored settings", async () => {
