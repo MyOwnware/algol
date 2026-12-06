@@ -1,5 +1,10 @@
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
+import { limitAlarmService, planLimitAlarms } from "@/alerts/limits";
+import { alertNotification, alertTarget, type AlertKind } from "@/alerts/notification";
+import { outageAlerts } from "@/alerts/outage";
+import { toldItem } from "@/alerts/store";
+import { t } from "@/core/i18n";
 import { isOwnMessage, isPromptReply, type TabMessage } from "@/core/messages";
 import { DEFAULT_SETTINGS, settingsItem, type Settings } from "@/core/settings";
 import { answerDraft } from "@/rescue/answer";
@@ -8,6 +13,7 @@ import { settingsEffects } from "@/settings/effects";
 import { answerSignal, expireSignals } from "@/signals/answer";
 import { nextExpiry, pageSignalsItem, type PageSignals } from "@/signals/store";
 import type { Badge } from "@/status/badge";
+import { statusCacheItem, type StatusCache } from "@/status/cache";
 import { currentBadge, refreshStatus } from "@/status/refresh";
 import {
   answerPopup,
@@ -17,13 +23,16 @@ import {
   type SwitchActions,
 } from "@/switch/switch";
 import { deleteTransfer, transferAlarm, transferAlarmTab } from "@/switch/transfer";
+import type { ServiceId } from "@/core/services";
 
 const ALARM = "status-poll";
 const SIGNALS_ALARM = "page-signals";
 
 export default defineBackground({
   main() {
-    browser.runtime.onInstalled.addListener(() => void start());
+    browser.runtime.onInstalled.addListener(() => {
+      void start();
+    });
     browser.runtime.onStartup.addListener(() => void start());
     // sendResponse with `return true` also works in Chrome versions before 148, which ignore a returned promise.
     browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -64,11 +73,16 @@ export default defineBackground({
       void deleteTransfer(tabId);
     });
     settingsItem.watch((after, before) => void applySettings(before, after));
+    listenToAlertClicks();
+    // The notifications API exists only while its optional permission is granted.
+    browser.permissions.onAdded.addListener(listenToAlertClicks);
     browser.alarms.onAlarm.addListener((alarm) => {
       if (alarm.name === ALARM) void refresh();
       if (alarm.name === SIGNALS_ALARM) void expireSignals(Date.now()).then(showSignals);
       const transferTab = transferAlarmTab(alarm.name);
       if (transferTab !== undefined) void deleteTransfer(transferTab);
+      const limitService = limitAlarmService(alarm.name);
+      if (limitService !== undefined) void notifyLimitReset(limitService);
     });
   },
 });
@@ -104,15 +118,71 @@ async function resetAll(): Promise<void> {
 
 async function refresh(): Promise<void> {
   if (!navigator.onLine) return;
+  const before = await statusCacheItem.getValue();
   await showBadge(await refreshStatus(Date.now()));
+  await notifyOutages(before);
+}
+
+async function notifyOutages(before: StatusCache): Promise<void> {
+  if (!(await canNotify())) return;
+  const [after, settings, told] = await Promise.all([
+    statusCacheItem.getValue(),
+    settingsItem.getValue(),
+    toldItem.getValue(),
+  ]);
+  const decision = outageAlerts(before, after, settings, told, Date.now());
+  await toldItem.setValue(decision.told);
+  await Promise.all(decision.alerts.map(({ service, kind }) => showAlert(service, kind)));
+}
+
+async function notifyLimitReset(service: ServiceId): Promise<void> {
+  const { limitAlerts } = await settingsItem.getValue();
+  if (limitAlerts && (await canNotify())) await showAlert(service, "limit");
+}
+
+async function canNotify(): Promise<boolean> {
+  return browser.permissions.contains({ permissions: ["notifications"] });
+}
+
+async function showAlert(service: ServiceId, kind: AlertKind): Promise<void> {
+  const { id, title, message } = alertNotification(service, kind);
+  await browser.notifications.create(id, {
+    type: "basic",
+    iconUrl: browser.runtime.getURL("/icon/128.png"),
+    title: t(title),
+    message: t(message),
+  });
+}
+
+function listenToAlertClicks(): void {
+  const notifications = browser.notifications as typeof browser.notifications | undefined;
+  if (notifications === undefined || notifications.onClicked.hasListener(openAlert)) return;
+  notifications.onClicked.addListener(openAlert);
+}
+
+function openAlert(id: string): void {
+  const url = alertTarget(id);
+  if (url !== undefined) void browser.tabs.create({ url });
+  void browser.notifications.clear(id);
 }
 
 // The badge follows what chat pages report, and changes again when that runs out.
 async function showSignals(signals: PageSignals): Promise<void> {
   await showBadge(await currentBadge(Date.now()));
+  await scheduleLimitAlarms(signals);
   const when = nextExpiry(signals);
   if (when === undefined) await browser.alarms.clear(SIGNALS_ALARM);
   else await browser.alarms.create(SIGNALS_ALARM, { when });
+}
+
+async function scheduleLimitAlarms(signals: PageSignals): Promise<void> {
+  const plan = planLimitAlarms(signals, await browser.alarms.getAll(), Date.now());
+  await Promise.all([
+    ...plan.create.map(({ name, scheduledTime }) =>
+      browser.alarms.create(name, { when: scheduledTime }),
+    ),
+    ...plan.clear.map((name) => browser.alarms.clear(name)),
+  ]);
 }
 
 async function showBadge({ text, color, title }: Badge): Promise<void> {

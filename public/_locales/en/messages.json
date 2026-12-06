@@ -594,5 +594,85 @@
         "example": "0.1.0"
       }
     }
+  },
+  "navAlerts": {
+    "message": "Alerts",
+    "description": "Settings page section: notifications."
+  },
+  "limitAlertsLabel": {
+    "message": "Tell me when my usage limit resets",
+    "description": "Settings page: the limit reset notification checkbox."
+  },
+  "outageAlertsLabel": {
+    "message": "Tell me when a pinned AI goes down or comes back",
+    "description": "Settings page: the outage notification checkbox."
+  },
+  "alertsHint": {
+    "message": "Your browser shows these notifications; nothing is sent anywhere. Outages follow the official status pages only, at most once every 30 minutes for each AI.",
+    "description": "Settings page, under the alert checkboxes."
+  },
+  "alertsRefused": {
+    "message": "Notifications are not allowed, so this stays off. To turn it on, allow them when your browser asks.",
+    "description": "Settings page: shown when the user refuses the notifications permission."
+  },
+  "alertLimitTitle": {
+    "message": "Your $SERVICE$ limit has reset",
+    "description": "Notification title when a usage limit resets.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "alertLimitMessage": {
+    "message": "You can send messages to $SERVICE$ again.",
+    "description": "Notification text when a usage limit resets.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "alertDownTitle": {
+    "message": "$SERVICE$ is down",
+    "description": "Notification title when a pinned AI goes down.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "alertDownMessage": {
+    "message": "The official $SERVICE$ status page reports an outage.",
+    "description": "Notification text when a pinned AI goes down.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "alertBackTitle": {
+    "message": "$SERVICE$ is back",
+    "description": "Notification title when a pinned AI works again.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
+  },
+  "alertBackMessage": {
+    "message": "The official $SERVICE$ status page says it works again.",
+    "description": "Notification text when a pinned AI works again.",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "Claude"
+      }
+    }
   }
 }

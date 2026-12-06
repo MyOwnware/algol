@@ -227,6 +227,34 @@ function resetText(at: Date): string {
   return `${String(hours)}:${minutes} ${at.getHours() < 12 ? "AM" : "PM"}`;
 }
 
+test("a usage limit sets an alarm at its reset, and an answer cancels it", async () => {
+  const resetAt = new Date(Date.now() + 75 * 60_000);
+  const limit = `<p><span>5-hour limit reached</span> ∙ <span>resets ${resetText(resetAt)}</span></p>`;
+  const opened = await openOk(claude, limit);
+  const { launched, page } = opened;
+  const alarmTime = () =>
+    launched.worker.evaluate(
+      async () => (await chrome.alarms.get("limit-reset:claude"))?.scheduledTime,
+    );
+  await showNotice(page);
+  await expect.poll(alarmTime).toBeGreaterThan(resetAt.getTime() - 60_000);
+  expect(await alarmTime()).toBeLessThan(resetAt.getTime() + 60_000);
+
+  await typeDraft(opened, ["line one"]);
+  await expect.poll(async () => (await drafts(launched.worker)).length).toBe(1);
+  await send(page, claude, "line one");
+  await expect.poll(async () => (await drafts(launched.worker)).length).toBe(0);
+  await page.evaluate(() => {
+    const answer = document.createElement("div");
+    answer.dataset.replyWords = "true";
+    answer.append(Object.assign(document.createElement("p"), { textContent: "lorem" }));
+    document.querySelector("main")?.prepend(answer);
+  });
+  await expect.poll(() => signals(launched.worker)).toEqual({});
+  await expect.poll(alarmTime).toBeUndefined();
+  await launched.context.close();
+});
+
 test("a usage limit: countdown in the popup, the pill, and the target skips that AI", async () => {
   const resetAt = new Date(Date.now() + 75 * 60_000);
   const limit = `<p><span>5-hour limit reached</span> ∙ <span>resets ${resetText(resetAt)}</span></p>`;
