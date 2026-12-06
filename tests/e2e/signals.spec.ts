@@ -98,6 +98,23 @@ for (const [site, name, service] of [
   });
 }
 
+test("no status page answers: a page error alone shows the pill and Slow", async () => {
+  const opened = await open(claude, {}, withNotice(claude, signalFixture("claude-error")));
+  const { launched, page } = opened;
+  await pollNow(launched.worker);
+  await expect.poll(() => launched.otherRequests.length).toBeGreaterThan(0);
+  await expect.poll(() => statusOf(launched.worker, "claude")).toBe("unknown");
+  await showNotice(page);
+
+  await expect(pill(page)).toBeVisible();
+  await expect.poll(() => badge(launched.worker)).toBe("1");
+  const popup = await openPopup(page, launched.worker);
+  await expect(popup.getByRole("link", { name: "Claude Slow" })).toBeVisible();
+  await expect(popup.getByText(/^Errors on the chat page · /)).toBeVisible();
+  await expect(popup.getByText(/^Checked /)).toHaveCount(0);
+  await launched.context.close();
+});
+
 test("Gemini offline: the same message is the user's network, not a signal", async () => {
   const opened = await openOk(gemini, signalFixture("gemini-error"));
   const { launched, page } = opened;

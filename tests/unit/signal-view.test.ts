@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StatusCache } from "@/status/cache";
 import { ERROR_LIFETIME, type PageSignals } from "@/signals/store";
-import { limitedServices, signalOf, withPageErrors } from "@/signals/view";
+import { lastPageError, limitedServices, signalOf, withPageErrors } from "@/signals/view";
 
 const NOW = 1_000_000;
 const entry = (status: "ok" | "degraded" | "down" | "unknown") => ({
@@ -28,7 +28,24 @@ describe("withPageErrors", () => {
       claude: entry("degraded"),
       chatgpt: entry("down"),
       gemini: entry("degraded"),
+      perplexity: { status: "degraded", fetchedAt: NOW, failures: 0 },
     });
+  });
+
+  it("makes an AI slow when its feed has never answered", () => {
+    expect(withPageErrors({}, { claude: { error: { seenAt: NOW } } }, NOW)).toEqual({
+      claude: { status: "degraded", fetchedAt: NOW, failures: 0 },
+    });
+  });
+
+  it("gives when the newest active page error was seen", () => {
+    const signals: PageSignals = {
+      claude: { error: { seenAt: NOW - 60_000 } },
+      chatgpt: { error: { seenAt: NOW - 1_000 }, limit: { seenAt: NOW } },
+      gemini: { warning: { seenAt: NOW } },
+    };
+    expect(lastPageError(signals, NOW)).toBe(NOW - 1_000);
+    expect(lastPageError(signals, NOW + ERROR_LIFETIME)).toBeUndefined();
   });
 
   it("leaves the status alone once the error has run out, and for a limit", () => {

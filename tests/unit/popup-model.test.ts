@@ -181,6 +181,29 @@ describe("popupModel with page signals", () => {
     });
   });
 
+  it("shows a page error before any feed answered, without a check time", () => {
+    const signals = { claude: { error: { seenAt: NOW - 2 * MINUTE } } };
+    const model = popupModel({}, settings, NOW, true, signals);
+    expect(model.pinned[0]).toMatchObject({ status: "degraded" });
+    expect(model.summary).toMatchObject({
+      title: { key: "summarySlow", substitutions: ["Claude"] },
+    });
+    expect(model.checked).toBeUndefined();
+    expect(model.stale).toBe(true);
+    expect(model.pageError).toEqual({ key: "agoMinutes", substitutions: ["2"] });
+    expect(popupModel(allOk, settings, NOW, true, signals).pageError).toBeUndefined();
+  });
+
+  it("counts a failed feed check as no result for the time shown", () => {
+    const signals = { claude: { error: { seenAt: NOW - 2 * MINUTE } } };
+    const failed = cacheOf({ claude: "unknown", chatgpt: "unknown" }, { failures: 1 });
+    const model = popupModel(failed, settings, NOW, true, signals);
+    expect(model.pinned[0]?.status).toBe("degraded");
+    expect(model.checked).toBeUndefined();
+    expect(model.stale).toBe(false);
+    expect(model.pageError).toEqual({ key: "agoMinutes", substitutions: ["2"] });
+  });
+
   it("shows the user's limit with a countdown on the row and in the summary", () => {
     const signals = {
       chatgpt: { limit: { seenAt: NOW, resetAt: NOW + HOUR + 12 * MINUTE + 4_000 } },

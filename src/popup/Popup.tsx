@@ -25,7 +25,7 @@ export function Popup(props: PopupProps) {
   return (
     <main class="popup">
       <Header refreshing={refreshing} onRefresh={onRefresh} />
-      <SummaryCard summary={model.summary} checked={model.checked} />
+      <SummaryCard summary={model.summary} checked={model.checked} pageError={model.pageError} />
       {model.offline && <p class="notice">{t({ key: "offline" })}</p>}
       {refreshFailed && (
         <p class="notice" role="status">
@@ -66,7 +66,15 @@ function Header({ refreshing, onRefresh }: Pick<PopupProps, "refreshing" | "onRe
   );
 }
 
-function SummaryCard({ summary, checked }: { summary: Summary; checked?: Text }) {
+function SummaryCard({
+  summary,
+  checked,
+  pageError,
+}: {
+  summary: Summary;
+  checked?: Text;
+  pageError?: Text;
+}) {
   const status = summaryStatus(summary);
   return (
     <section class={`summary status-${status}`} aria-live="polite">
@@ -88,9 +96,7 @@ function SummaryCard({ summary, checked }: { summary: Summary; checked?: Text })
           {t({ key: "officialStatusPage" })} <span aria-hidden="true">↗</span>
         </a>
       )}
-      <p class="checked">
-        {checked ? t({ key: "checkedAgo", substitutions: [t(checked)] }) : t({ key: "notChecked" })}
-      </p>
+      <p class="checked">{t(checkedText(checked, pageError))}</p>
     </section>
   );
 }
@@ -174,4 +180,10 @@ function Footer({ keys }: { keys: string[] }) {
       {t({ key: "shortcutHint" })}
     </footer>
   );
+}
+
+function checkedText(checked: Text | undefined, pageError: Text | undefined): Text {
+  if (checked) return { key: "checkedAgo", substitutions: [t(checked)] };
+  if (pageError) return { key: "pageErrorAgo", substitutions: [t(pageError)] };
+  return { key: "notChecked" };
 }
