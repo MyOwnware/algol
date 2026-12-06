@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import { settingsItem } from "@/core/settings";
+import { DEFAULT_SETTINGS, settingsItem } from "@/core/settings";
 import { chatgpt } from "@/sites/chatgpt";
 import { claude } from "@/sites/claude";
 import { pageSignalsItem } from "@/signals/store";
@@ -106,7 +106,7 @@ describe("watchPill", () => {
     await vi.waitFor(() => {
       expect(pillButton("Switch to ChatGPT")).toBeTruthy();
     });
-    await settingsItem.setValue({ refreshMinutes: 5, pinned: ["claude", "gemini"] });
+    await settingsItem.setValue({ ...DEFAULT_SETTINGS, pinned: ["claude", "gemini"] });
     await vi.waitFor(() => {
       expect(pillButton("Switch to Gemini")).toBeTruthy();
     });

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage } from "wxt/utils/storage";
 import type { PromptReply } from "@/core/messages";
-import { settingsItem } from "@/core/settings";
+import { DEFAULT_SETTINGS, settingsItem } from "@/core/settings";
 import { saveDraft } from "@/rescue/store";
 import { pageSignalsItem } from "@/signals/store";
 import { statusCacheItem, type StatusCache } from "@/status/cache";
@@ -89,7 +89,7 @@ describe("switchPrompt", () => {
   });
 
   it("follows the user's pinned order", async () => {
-    await settingsItem.setValue({ refreshMinutes: 5, pinned: ["gemini", "claude", "chatgpt"] });
+    await settingsItem.setValue({ ...DEFAULT_SETTINGS, pinned: ["gemini", "claude", "chatgpt"] });
     const actions = actionsWith({ service: "claude", text: "hello" });
     await switchPrompt(SOURCE, actions, NOW);
     expect(actions.loadTab).toHaveBeenCalledWith(NEW_TAB, "https://gemini.google.com/app");
