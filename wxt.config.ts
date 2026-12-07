@@ -23,6 +23,8 @@ export default defineConfig({
     default_locale: "en",
     version: "0.1.0",
     permissions: ["alarms", "storage"],
+    // Asked for only when the user turns on an alert in Settings.
+    optional_permissions: ["notifications"],
     commands: {
       "switch-prompt": {
         suggested_key: { default: "Alt+Shift+S" },

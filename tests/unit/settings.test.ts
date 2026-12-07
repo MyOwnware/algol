@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import { DEFAULT_SETTINGS, migrateSettingsV1, settingsItem } from "@/core/settings";
+import {
+  DEFAULT_SETTINGS,
+  migrateSettingsV1,
+  migrateSettingsV2,
+  settingsItem,
+} from "@/core/settings";
 import { statusCacheItem } from "@/status/cache";
 
 const ALL = ["chatgpt", "claude", "gemini", "perplexity", "grok", "deepseek", "mistral", "copilot"];
@@ -26,6 +31,8 @@ describe("storage defaults", () => {
       ],
       rescue: true,
       detection: true,
+      limitAlerts: false,
+      outageAlerts: false,
     });
   });
 
@@ -53,7 +60,7 @@ describe("settings from version 1", () => {
     });
   });
 
-  it("are migrated in storage", async () => {
+  it("are migrated in storage up to the current version", async () => {
     await fakeBrowser.storage.local.set({ settings: { refreshMinutes: 2, pinned: ["chatgpt"] } });
     await settingsItem.migrate();
     expect(await settingsItem.getValue()).toEqual({
@@ -62,6 +69,30 @@ describe("settings from version 1", () => {
       order: ALL,
       rescue: true,
       detection: true,
+      limitAlerts: false,
+      outageAlerts: false,
     });
+  });
+});
+
+describe("settings from version 2", () => {
+  it("keep everything and leave both alerts off", () => {
+    const v2 = {
+      refreshMinutes: 15,
+      pinned: ["gemini" as const],
+      order: ALL as typeof DEFAULT_SETTINGS.order,
+      rescue: false,
+      detection: true,
+    };
+    expect(migrateSettingsV2(v2)).toEqual({ ...v2, limitAlerts: false, outageAlerts: false });
+  });
+
+  it("are migrated in storage", async () => {
+    const v2 = { ...DEFAULT_SETTINGS, rescue: false } as Record<string, unknown>;
+    delete v2.limitAlerts;
+    delete v2.outageAlerts;
+    await fakeBrowser.storage.local.set({ settings: v2, settings$: { v: 2 } });
+    await settingsItem.migrate();
+    expect(await settingsItem.getValue()).toEqual({ ...DEFAULT_SETTINGS, rescue: false });
   });
 });
