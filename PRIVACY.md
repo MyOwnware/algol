@@ -43,6 +43,6 @@ Unless you turn off chat page detection in Settings, Algol also watches the visi
 
 - `storage`: keeps your settings, the latest status of each service, and the errors and limits noticed on chat pages on your device.
 - `alarms`: schedules the status checks, and the notification when a usage limit resets.
-- `notifications` (optional): asked for only when you turn on an alert in Settings, so the browser can show it. You can refuse it, or remove it later in your browser's extension settings; the alerts then stay off.
+- `notifications` (optional): asked for only when you turn on an alert in Settings, so the browser can show it. You can refuse it, or remove it later in your browser's extension settings; the alerts then stay off. When you turn both alerts off, Algol gives the permission back, and asks again if you turn one on.
 
 Algol has no host permissions. Its content script runs only on chatgpt.com, claude.ai and gemini.google.com, in the top frame of the page, to save, restore and move your prompt and to notice errors and usage limits; your browser lists this as access to those three sites. The status feeds above allow requests from any site, so reading them needs no extra permission.
