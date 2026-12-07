@@ -80,6 +80,53 @@ describe("outageAlerts", () => {
     expect(decision.alerts).toEqual([{ service: "claude", kind: "down" }]);
   });
 
+  it("drops a down held back by the 30 minutes once the AI has recovered", () => {
+    const told: ToldRecord = { claude: { kind: "back", at: NOW } };
+    const held = outageAlerts(
+      cache({ claude: "ok" }),
+      cache({ claude: "down" }),
+      settings,
+      told,
+      NOW + 60_000,
+    );
+    expect(held).toEqual({ alerts: [], told });
+    const later = NOW + ALERT_INTERVAL;
+    expect(
+      outageAlerts(cache({ claude: "down" }), cache({ claude: "ok" }), settings, told, later),
+    ).toEqual({
+      alerts: [],
+      told,
+    });
+    expect(
+      outageAlerts(
+        cache({ claude: "ok" }),
+        cache({ claude: "degraded" }),
+        settings,
+        told,
+        later + 1,
+      ).alerts,
+    ).toEqual([]);
+  });
+
+  it("sends a down held back by the 30 minutes once they are over, if the AI is still down", () => {
+    const told: ToldRecord = { claude: { kind: "back", at: NOW } };
+    const held = outageAlerts(
+      cache({ claude: "ok" }),
+      cache({ claude: "down" }),
+      settings,
+      told,
+      NOW + 60_000,
+    );
+    expect(held.alerts).toEqual([]);
+    const later = NOW + ALERT_INTERVAL;
+    expect(
+      outageAlerts(cache({ claude: "down" }), cache({ claude: "down" }), settings, told, later),
+    ).toEqual({
+      alerts: [{ service: "claude", kind: "down" }],
+      told: { claude: { kind: "down", at: later } },
+    });
+  });
+
   it("does not tell about an AI that was already down before anything was said", () => {
     expect(
       outageAlerts(cache({ claude: "down" }), cache({ claude: "down" }), settings, {}, NOW).alerts,
