@@ -52,8 +52,12 @@ export function App() {
 }
 
 // Firefox grants a permission only from a click: request() must run before anything awaits.
+// With both alerts off, Algol gives the permission back, so turning one on asks again.
 async function setAlert(settings: Settings, key: AlertSetting, on: boolean): Promise<boolean> {
   const granted = on ? await browser.permissions.request(NOTIFICATIONS) : true;
-  if (granted) await settingsItem.setValue({ ...settings, [key]: on });
-  return granted;
+  if (!granted) return false;
+  const next = { ...settings, [key]: on };
+  await settingsItem.setValue(next);
+  if (!next.limitAlerts && !next.outageAlerts) await browser.permissions.remove(NOTIFICATIONS);
+  return true;
 }

@@ -213,15 +213,21 @@ function fakePermissions() {
     addListener: (listener: () => void) => listeners.push(listener),
     removeListener: () => undefined,
   });
+  const remove = vi.fn(() => {
+    state.granted = false;
+    return Promise.resolve(true);
+  });
   Object.assign(fakeBrowser.permissions, {
     contains: () => Promise.resolve(state.granted),
     request,
+    remove,
     onAdded: listen([]),
     onRemoved: listen(state.removed),
   });
   return {
     state,
     request,
+    remove,
     revoke() {
       state.granted = false;
       for (const listener of state.removed) listener();
@@ -263,6 +269,32 @@ describe("options App", () => {
       expect((await settingsItem.getValue()).outageAlerts).toBe(false);
     });
     expect(permissions.request).toHaveBeenCalledOnce();
+  });
+
+  it("gives the permission back once both alerts are off, and asks again after", async () => {
+    await settingsItem.setValue({ ...DEFAULT_SETTINGS, limitAlerts: true, outageAlerts: true });
+    permissions.state.granted = true;
+    permissions.state.answer = true;
+    render(<App />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: LIMIT, checked: true }));
+    await waitFor(async () => {
+      expect((await settingsItem.getValue()).limitAlerts).toBe(false);
+    });
+    expect(permissions.remove).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: OUTAGE }));
+    await waitFor(() => {
+      expect(permissions.remove).toHaveBeenCalledWith({ permissions: ["notifications"] });
+    });
+    expect(await settingsItem.getValue()).toMatchObject({
+      limitAlerts: false,
+      outageAlerts: false,
+    });
+
+    fireEvent.click(screen.getByRole("checkbox", { name: LIMIT }));
+    await waitFor(() => {
+      expect(permissions.request).toHaveBeenCalledOnce();
+    });
   });
 
   it("shows the alerts off once the permission is taken back", async () => {
