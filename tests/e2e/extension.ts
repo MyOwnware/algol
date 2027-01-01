@@ -102,8 +102,10 @@ export interface Launched {
 export async function launch(
   feeds: Record<string, Feed>,
   pages: Record<string, SitePage> = {},
+  // A folder kept between launches makes the second one a restart, not a new install.
+  profile = "",
 ): Promise<Launched> {
-  const context = await chromium.launchPersistentContext("", {
+  const context = await chromium.launchPersistentContext(profile, {
     channel: "chromium",
     offline: true,
     args: [

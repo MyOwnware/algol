@@ -11,7 +11,12 @@ export interface Settings {
   order: ServiceId[];
   rescue: boolean;
   detection: boolean;
+  // Notifications also need the optional "notifications" permission.
+  limitAlerts: boolean;
+  outageAlerts: boolean;
 }
+
+type SettingsV2 = Omit<Settings, "limitAlerts" | "outageAlerts">;
 
 interface SettingsV1 {
   refreshMinutes: number;
@@ -26,6 +31,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   order: orderStartingWith(PINNED),
   rescue: true,
   detection: true,
+  limitAlerts: false,
+  outageAlerts: false,
 };
 
 function orderStartingWith(first: readonly ServiceId[]): ServiceId[] {
@@ -33,7 +40,7 @@ function orderStartingWith(first: readonly ServiceId[]): ServiceId[] {
 }
 
 // The pinned AIs keep their order and come first; both new options start on.
-export function migrateSettingsV1({ refreshMinutes, pinned }: SettingsV1): Settings {
+export function migrateSettingsV1({ refreshMinutes, pinned }: SettingsV1): SettingsV2 {
   return {
     refreshMinutes,
     pinned,
@@ -43,8 +50,13 @@ export function migrateSettingsV1({ refreshMinutes, pinned }: SettingsV1): Setti
   };
 }
 
+// Notifications stay off until the user turns them on and allows them.
+export function migrateSettingsV2(settings: SettingsV2): Settings {
+  return { ...settings, limitAlerts: false, outageAlerts: false };
+}
+
 export const settingsItem = storage.defineItem<Settings>("local:settings", {
   fallback: DEFAULT_SETTINGS,
-  version: 2,
-  migrations: { 2: migrateSettingsV1 },
+  version: 3,
+  migrations: { 2: migrateSettingsV1, 3: migrateSettingsV2 },
 });

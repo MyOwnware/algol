@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 // The reviewed permission contract. Adding a permission or a site means changing these lists.
 const PERMISSIONS = ["alarms", "storage"];
+const OPTIONAL_PERMISSIONS = ["notifications"];
 const CHAT_SITES = ["https://chatgpt.com/*", "https://claude.ai/*", "https://gemini.google.com/*"];
 
 const target = process.env.TARGET_BROWSER;
@@ -47,6 +48,10 @@ describe(`${target} manifest`, () => {
 
   it("requests exactly the reviewed permissions", () => {
     expect(manifest.permissions).toEqual(PERMISSIONS);
+  });
+
+  it("asks for notifications only as an optional permission", () => {
+    expect(manifest.optional_permissions).toEqual(OPTIONAL_PERMISSIONS);
   });
 
   it("has no host permissions", () => {

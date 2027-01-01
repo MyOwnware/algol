@@ -6,8 +6,14 @@ import { moveService, setPinned } from "@/settings/order";
 
 export const SOURCE_URL = "https://github.com/MyOwnware/algol";
 
+export type AlertSetting = "limitAlerts" | "outageAlerts";
+
 export interface OptionsProps {
   settings: Settings;
+  // Whether the optional "notifications" permission is granted.
+  alertsAllowed: boolean;
+  // Resolves to false when the user refuses the permission.
+  onAlert: (key: AlertSetting, on: boolean) => Promise<boolean>;
   shortcut?: string[];
   firefox: boolean;
   version: string;
@@ -23,6 +29,7 @@ const SECTIONS: [string, MessageKey][] = [
   ["shortcut", "navShortcut"],
   ["rescue", "navRescue"],
   ["detection", "navDetection"],
+  ["alerts", "navAlerts"],
   ["privacy", "navPrivacy"],
 ];
 
@@ -58,6 +65,7 @@ export function Options(props: OptionsProps) {
             onChange({ ...settings, detection });
           }}
         />
+        <Alerts settings={settings} allowed={props.alertsAllowed} onAlert={props.onAlert} />
         <Privacy onReset={props.onReset} />
       </main>
     </div>
@@ -288,6 +296,49 @@ function Toggle({ id, title, label, hint, checked, onToggle }: ToggleProps) {
       </label>
       <p id={`${id}-hint`} class="hint">
         {t({ key: hint })}
+      </p>
+    </Section>
+  );
+}
+
+interface AlertsProps {
+  settings: Settings;
+  allowed: boolean;
+  onAlert: OptionsProps["onAlert"];
+}
+
+const ALERTS: [AlertSetting, MessageKey][] = [
+  ["limitAlerts", "limitAlertsLabel"],
+  ["outageAlerts", "outageAlertsLabel"],
+];
+
+// A switch is on only while the browser also allows notifications.
+function Alerts({ settings, allowed, onAlert }: AlertsProps) {
+  const [refused, setRefused] = useState(false);
+  return (
+    <Section id="alerts" title="navAlerts">
+      {ALERTS.map(([key, label]) => (
+        <label key={key} class="check">
+          <input
+            type="checkbox"
+            checked={allowed && settings[key]}
+            aria-describedby="alerts-hint"
+            onChange={(event) => {
+              void onAlert(key, event.currentTarget.checked).then((granted) => {
+                setRefused(!granted);
+              });
+            }}
+          />
+          <span>{t({ key: label })}</span>
+        </label>
+      ))}
+      {refused && (
+        <p class="refused" role="alert">
+          {t({ key: "alertsRefused" })}
+        </p>
+      )}
+      <p id="alerts-hint" class="hint">
+        {t({ key: "alertsHint" })}
       </p>
     </Section>
   );

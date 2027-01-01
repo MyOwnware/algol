@@ -19,10 +19,8 @@
 - From the popup, see the prompt of the chat tab you are on and send it to the AI you pick, or copy it.
 - Notice errors and usage limits on ChatGPT, Claude and Gemini as they show on the page. An error marks the service as slow for 10 minutes or until it answers again. A reached limit shows a countdown to its reset in the popup, a notice to switch on that page, and Algol leaves that AI out when it picks where to move a prompt. A warning that a limit is near shows in the popup.
 - Choose in Settings which AIs you pin and in what order: the order of your pinned AIs is the order Algol tries when it moves a prompt. You can also set how often Algol checks the status pages (2, 5, 10 or 15 minutes), turn off saving what you type or noticing errors on chat pages, see your shortcut, and reset everything. Open Settings from the gear in the popup.
-
-## Coming next
-
-- Optional notifications when a pinned AI goes down, recovers or its limit resets.
+- Optional notifications, off until you turn them on in Settings: when a usage limit resets, and when a pinned AI goes down or comes back on its official status page (at most once every 30 minutes for each AI). Clicking one opens a new chat, or the status page for an outage. Turning one on asks for the browser's notifications permission.
+- A welcome page after you install Algol: pinning its icon, your AIs and their order, and how to move a prompt.
 
 ## Privacy
 

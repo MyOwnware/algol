@@ -83,6 +83,47 @@ test("Reset everything brings the defaults back", async () => {
   await launched.context.close();
 });
 
+test("the alerts show off while notifications are not allowed", async () => {
+  const launched = await launch(okFeeds());
+  // A fresh install stores no settings yet: these are the defaults with both alerts on.
+  await launched.worker.evaluate(() =>
+    chrome.storage.local.set({
+      settings: {
+        refreshMinutes: 5,
+        pinned: ["claude", "chatgpt", "gemini"],
+        order: [
+          "claude",
+          "chatgpt",
+          "gemini",
+          "perplexity",
+          "grok",
+          "deepseek",
+          "mistral",
+          "copilot",
+        ],
+        rescue: true,
+        detection: true,
+        limitAlerts: true,
+        outageAlerts: true,
+      },
+    }),
+  );
+  const page = await launched.context.newPage();
+  const settings = await extensionPage(launched.worker, page, "options.html");
+  const alerts = settings.getByRole("region", { name: "Alerts" });
+  await expect(
+    alerts.getByRole("checkbox", { name: "Tell me when my usage limit resets" }),
+  ).not.toBeChecked();
+  await expect(
+    alerts.getByRole("checkbox", { name: "Tell me when a pinned AI goes down or comes back" }),
+  ).not.toBeChecked();
+  for (const scheme of ["light", "dark"] as const) {
+    await settings.emulateMedia({ colorScheme: scheme });
+    await alerts.screenshot({ path: test.info().outputPath(`options-alerts-${scheme}.png`) });
+  }
+  await launched.context.close();
+});
+
 test("the Settings page, light and dark, wide and 360 px", async () => {
   const launched = await launch(okFeeds());
   const page = await launched.context.newPage();
